@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+}
+datasource db {
+  provider = "sqlite"
+}
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+}
+enum EmailStatus {
+  PENDING
+  DEMO
+  SENT
+  FAILED
+}
+enum EmailKind {
+  CUSTOMER
+  OWNER
+}
+model Inquiry {
+  id String @id @default(uuid())
+  submissionKey String @unique
+  name String
+  email String
+  phone String?
+  jobType String
+  description String
+  status InquiryStatus @default(NEW)
+  privacyAcknowledgedAt DateTime
+  privacyVersion String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  emails EmailMessage[]
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+model Admin {
+  id String @id @default(uuid())
+  email String @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+  sessions Session[]
+}
+model Session {
+  id String @id @default(uuid())
+  tokenHash String @unique
+  adminId String
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+}
+model EmailMessage {
+  id String @id @default(uuid())
+  inquiryId String
+  inquiry Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  kind EmailKind
+  recipient String
+  subject String @default("")
+  body String @default("")
+  status EmailStatus @default(PENDING)
+  errorCode String?
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  @@unique([inquiryId, kind])
+  @@index([status, createdAt])
+}

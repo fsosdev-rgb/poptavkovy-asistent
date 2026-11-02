@@ -1,2 +1,125 @@
-# poptavkovy-asistent
-Poptávkový asistent pro malé české řemeslné firmy — lokální demo s návodem pro Windows.
+# Poptávkový asistent
+
+Funkční lokální MVP pro jednu českou řemeslnou nebo výrobní firmu. Veřejný formulář, přihlášená administrace, přehled stavů, vyhledávání, CSV export a bezpečný e-mailový demo režim. Není to hotový multi-tenant SaaS ani automaticky produkčně prověřený systém.
+
+**Přecházíte na Windows? Začněte návodem [WINDOWS.md](WINDOWS.md).** Repozitář obsahuje pouze zdrojové soubory a fiktivní ukázková data ve skriptu. Databázi, přihlášení a místní nastavení vytvoříte na novém počítači.
+
+## Požadavky a instalace
+
+- Node.js **24 LTS** (ověřeno 24.22.1), pnpm 11.25.0; verze Node je v `.nvmrc`.
+- macOS/Linux/Windows s podporou `better-sqlite3`; pokud není dostupná předkompilovaná binárka, potřebujete C/C++ toolchain a Python.
+- Připojení k registru npm při instalaci. Verzové řady jsou v `package.json`, přesné nainstalované verze v `pnpm-lock.yaml`.
+
+```sh
+# V kořeni projektu; instalace pnpm, pokud jej ještě nemáte:
+npm install -g pnpm@11.25.0
+pnpm install --frozen-lockfile
+cp .env.example .env
+```
+
+V `.env` nastavte vlastní `ADMIN_EMAIL` a silné `ADMIN_PASSWORD` (12–256 znaků). `EMAIL_MODE="demo"` ponechte zapnutý. Heslo nevkládejte do shellových argumentů ani do repozitáře.
+
+```sh
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
+pnpm admin:create
+pnpm dev
+```
+
+Otevřete **http://localhost:3000**, administrace je **http://localhost:3000/admin**. Prohlížeč musí používat stejný origin jako `APP_URL`; `localhost` a `127.0.0.1` jsou různé originy. Dev server poslouchá pouze na loopback rozhraní.
+
+Žádné výchozí heslo správce není součástí repozitáře. Pro změnu vlastního hesla upravte místní `.env` a spusťte `pnpm admin:create`; staré relace tohoto účtu se zneplatní. `.env` nikdy nenahrávejte na GitHub.
+
+Build a dev používají podporovaný webpack režim. Na každém počítači instalujte knihovny znovu přes `pnpm install --frozen-lockfile`; nekopírujte `node_modules`, `.next` ani generované soubory z jiného systému.
+
+## Ukázka použití
+
+1. Vyplňte formulář zkušebními údaji a potvrďte seznámení s informacemi o zpracování osobních údajů.
+2. Po odeslání se zobrazí potvrzení. Poptávka a dva záznamy outboxu jsou už v databázi.
+3. Přihlaste se, otevřete **Poptávky**, vyhledejte jméno a otevřete detail.
+4. Vyberte **V řešení**, klikněte **Uložit stav** a obnovte stránku. Stav zůstane uložený.
+5. Rozbalte **Potvrzení zákazníkovi** nebo **Upozornění majiteli**. V demu mají stav **Demo · neodesláno**.
+6. **Exportovat CSV** stáhne aktuálně filtrované poptávky, včetně dalších stran. Export používá UTF-8 BOM, středník, CRLF a ochranu proti interpretaci buněk jako vzorců v Excelu.
+
+Seed obsahuje 18 realistických fiktivních poptávek v různých stavech a 36 demo e-mailů. Adresy používají vyhrazenou doménu `example.test`, telefony se neseedují. Opakovaný seed nevytváří duplicity a nepřepisuje upravené záznamy. Změna `.env` neaktualizuje již uložené e-mailové náhledy.
+
+## Konfigurace
+
+| Proměnná                                         | Význam                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `DATABASE_URL`                                   | SQLite soubor, výchozí `file:./prisma/demo.db`; relativně ke kořeni projektu |
+| `APP_URL`                                        | Přesný veřejný origin, kontrola CSRF a odkazy v e-mailech                    |
+| `COMPANY_NAME`, `COMPANY_EMAIL`                  | Firma a adresa pro upozornění majitele                                       |
+| `COMPANY_TAGLINE`, `FORM_INTRO`, `RESPONSE_TEXT` | Základní texty veřejného formuláře a potvrzení                               |
+| `PRIVACY_CONTROLLER`, `PRIVACY_VERSION`          | Identita správce údajů a verze informačního textu                            |
+| `RETENTION_DAYS`                                 | Lhůta výmazu od přijetí poptávky, výchozí 180 dnů                            |
+| `EMAIL_MODE`                                     | `demo` (výchozí) nebo výslovně aktivované `smtp`                             |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`          | SMTP server; 587 + STARTTLS nebo 465 + TLS                                   |
+| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`        | Přihlašovací údaje a platná adresa odesílatele                               |
+| `TRUST_PROXY`                                    | `false` pro lokální demo; `true` pouze za proxy přepisující X-Forwarded-For  |
+| `COOKIE_SECURE`                                  | `false` pro lokální HTTP, `true` pro HTTPS                                   |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                  | Jen pro příkaz vytvoření nebo změny správce                                  |
+
+Žádné secrets nemají prefix `NEXT_PUBLIC_`. `.env`, databáze, testovací výstupy a generovaný Prisma klient jsou ignorované. Nastavení v UI je pouze přehled konfigurace; změny se dělají na serveru a vyžadují restart.
+
+## Architektura a data
+
+```text
+src/app/                 veřejné stránky, chráněné stránky a HTTP API
+src/components/          formuláře, tabulky, navigace, e-mailové náhledy
+src/lib/                 validace, autentizace, databáze, e-maily, export
+prisma/schema.prisma     databázový model
+prisma/migrations/       verzované SQLite migrace
+prisma/seed.ts           idempotentní demo data
+scripts/                 účet správce, retence, příprava testovací DB
+tests/unit/              Vitest
+tests/e2e/               Playwright proti produkčnímu buildu
+```
+
+- `Inquiry`: UUID, kontakty, typ, popis, `NEW / IN_PROGRESS / DONE`, čas přijetí a změny, čas seznámení s informacemi a jejich verze, unikátní klíč odeslání.
+- `Admin`: účet a scrypt hash se solí; žádné heslo v plaintextu v databázi.
+- `Session`: SHA-256 hash kryptograficky náhodného 256bitového tokenu, serverová expirace 8 hodin a vazba na účet. Cookie je HttpOnly, SameSite=Lax a volitelně Secure.
+- `EmailMessage`: outbox i auditní přehled náhledů, příjemce, text, předmět, druh zprávy a stav `PENDING / DEMO / SENT / FAILED`. Obsah obsahuje osobní údaje a je přístupný pouze přihlášenému správci.
+
+Příjem vytvoří poptávku a dva e-mailové záznamy jednou atomickou nested create operací Prisma. Unikátní klíč brání dvojímu uložení stejného odeslání. Texty a transport se zpracují až po uložení přes Next.js `after()`. Chyba přípravy či SMTP nemění poptávku. Technické konzolové logy obsahují jen typ události a stav, žádné adresy ani těla zpráv. V demo větvi se `createTransport` vůbec nevolá.
+
+V1 nemá trvalého workeru ani automatické opakování e-mailů. Pád procesu může nechat záznam ve stavu PENDING; chyba při SMTP dává FAILED. Správce vidí problém v administraci a může zákazníka kontaktovat ručně. Hromadné doposílání či automatický přechod starých DEMO zpráv na SMTP není implementovaný. SMTP varianta byla ověřena pouze s mockovaným transportem; skutečná zpráva nebyla odeslána.
+
+## Testy a kontroly
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Playwright spouští produkční server na `127.0.0.1:3100`. Před každým během resetuje **pouze `prisma/e2e.db`**, aplikuje migrace a vloží fiktivní seed a testovací účet. Demo databáze se nepoužívá. E2E testy jsou sekvenční, protože ověřují také společný rate-limit. Konfigurace generuje dočasné náhodné heslo do proměnné `E2E_ADMIN_PASSWORD`; heslo není součástí zdrojových souborů. `pnpm test:prepare` nespouštějte samostatně, je interní součástí `pnpm test:e2e`.
+
+Soubor `.github/workflows/checks.yml` připravuje stejné kontroly pro Windows a Linux na GitHubu. Používá jen fiktivní data a demo e-maily, nic nenasazuje. Výsledek konkrétního běhu najdete v záložce Actions; samotná existence souboru neznamená, že kontrola Windows už prošla.
+
+Testy ověřují celý tok příjmu, nepřihlášený přístup, stav po reloadu, e-mailový náhled, filtrovaný CSV export, CSRF, serverovou validaci, idempotenci, honeypot, rate limiting a mobilní navigaci. Jednotkové testy kontrolují také hashování, ochranu CSV a selhání outboxu. Screenshoty a HTML report jsou v ignorovaných `test-results/` a `playwright-report/`.
+
+## Retence a výmaz
+
+```sh
+# Pouze náhled počtu starých záznamů:
+pnpm data:purge
+# Skutečný výmaz všech poptávek starších než RETENTION_DAYS včetně e-mailů:
+pnpm data:purge --apply
+# Náhled konkrétní žádosti podle UUID; pro výmaz přidejte --apply:
+pnpm data:purge --id UUID_POPTAVKY
+```
+
+Lhůta se počítá od přijetí a platí **pro všechny stavy** v této evidenci, včetně dokončených poptávek. Výmaz je kaskádový, nevratný v aktivní DB. Obchodní a účetní dokumenty s jinými lhůtami patří do samostatné evidence. V1 nezakládá smlouvy ani faktury. Správce musí výmaz naplánovat; demo samo žádnou úlohu na pozadí nezakládá. Samostatně je nutné řešit exporty, zálohy, SQLite volné stránky, serverové logy a při SMTP také e-mailové schránky. Podrobnosti v `DEPLOYMENT.md`.
+
+## Omezení a technologie
+
+Projekt používá Next.js 16 App Router, React 19, TypeScript 5, Tailwind 4, Prisma 7 + `better-sqlite3`, Zod 4, Nodemailer 7, Vitest 5 a Playwright. Konkrétní verze jsou připnuté v lockfile. ESLint 9 je ponechán kvůli deklarovaným peer závislostem pluginů oficiálního Next.js configu; registr jej již označuje jako nepodporovaný. Před produkcí aktualizujte celý kompatibilní lintovací řetězec. Prisma 8 RC záměrně nepoužíváme.
+
+SQLite vyhledávání `contains` nemá plnou českou normalizaci velikosti písmen/diakritiky. Služba je určena pro jeden proces a malý objem dat; CSV se skládá v paměti. Detaily bezpečnosti, přechodu na PostgreSQL a provozních omezení jsou v `DEPLOYMENT.md`. Postup a výsledky ověření jsou v `IMPLEMENTATION.md`.
+
+Podklady pro volbu platformy: [Node.js releases](https://nodejs.org/en/about/previous-releases), [Next.js App Router](https://nextjs.org/docs/app/getting-started/installation), [Prisma SQLite](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/sqlite).

@@ -1,0 +1,51 @@
+name: Kontroly Windows a Linux
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Testy (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    env:
+      EMAIL_MODE: demo
+      APP_URL: http://localhost:3000
+      DATABASE_URL: file:./prisma/demo.db
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Instalace pnpm
+        run: npm install --global pnpm@11.25.0
+      - name: Instalace knihoven
+        run: pnpm install --frozen-lockfile
+      - name: Vygenerování databázového klienta
+        run: pnpm db:generate
+      - name: Kontrola kódu
+        run: pnpm lint
+      - name: Jednotkové testy
+        run: pnpm test
+      - name: Sestavení aplikace
+        run: pnpm build
+      - name: Kontrola typů
+        run: pnpm typecheck
+      - name: Instalace testovacího prohlížeče
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Testy celé aplikace
+        run: pnpm test:e2e

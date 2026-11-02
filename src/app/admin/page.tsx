@@ -1,0 +1,166 @@
+import Link from 'next/link';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCheck,
+  Clock3,
+  Download,
+  Inbox,
+  Sparkles,
+} from 'lucide-react';
+import { requireAdmin } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { getConfig } from '@/lib/config';
+import { InquiryTable } from '@/components/inquiry-table';
+export default async function Dashboard() {
+  await requireAdmin();
+  const c = getConfig();
+  const [counts, recent] = await Promise.all([
+    db.inquiry.groupBy({ by: ['status'], _count: true }),
+    db.inquiry.findMany({ orderBy: { createdAt: 'desc' }, take: 6 }),
+  ]);
+  const count = (status: string) => counts.find((r) => r.status === status)?._count ?? 0;
+  const total = counts.reduce((sum, r) => sum + r._count, 0);
+  const cards = [
+    {
+      status: 'NEW',
+      title: 'Nové poptávky',
+      icon: Inbox,
+      note: 'Čekají na první odpověď',
+      color: 'copper',
+    },
+    {
+      status: 'IN_PROGRESS',
+      title: 'V řešení',
+      icon: Clock3,
+      note: 'Zakázky, které jsou v pohybu',
+      color: 'blue',
+    },
+    {
+      status: 'DONE',
+      title: 'Dokončené',
+      icon: CheckCheck,
+      note: 'Úspěšně uzavřené poptávky',
+      color: 'sage',
+    },
+  ];
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">MÉNĚ ADMINISTRATIVY. VÍCE ŘEMESLA.</p>
+          <h1>
+            Vše pod kontrolou<span className="heading-dot">.</span>
+          </h1>
+          <p>Vaše poptávky přehledně. Ať se můžete věnovat tomu, co umíte.</p>
+        </div>
+        <a href="/api/admin/export" className="button secondary">
+          <Download size={17} /> Exportovat CSV
+        </a>
+      </div>
+      <div className="stats-grid">
+        {cards.map(({ status, title, icon: Icon, note, color }) => (
+          <Link
+            className={`stat-card stat-${color}`}
+            key={status}
+            href={`/admin/poptavky?status=${status}`}
+          >
+            <div className="stat-top">
+              <span>{title}</span>
+              <span className={`stat-icon ${color}`}>
+                <Icon size={20} />
+              </span>
+            </div>
+            <div className="stat-number">
+              {count(status)}
+              <ArrowUpRight size={20} />
+            </div>
+            <p>
+              <span className={`tiny-dot ${color}`} />
+              {note}
+            </p>
+          </Link>
+        ))}
+      </div>
+      <section className="dashboard-nudge">
+        <div className="nudge-icon">
+          <Sparkles size={21} />
+        </div>
+        <div>
+          <strong>
+            {count('NEW')
+              ? `${count('NEW')} nových příležitostí pro vaši dílnu`
+              : 'Prostor pro další dobrou práci'}
+          </strong>
+          <p>
+            {count('NEW')
+              ? 'Krátká odpověď je první krok k další spokojené zakázce.'
+              : 'Sdílejte poptávkový formulář se svými zákazníky.'}
+          </p>
+        </div>
+        <Link href={count('NEW') ? '/admin/poptavky?status=NEW' : '/'}>
+          {count('NEW') ? 'Prohlédnout nové' : 'Otevřít formulář'} <ArrowRight size={17} />
+        </Link>
+      </section>
+      <section className="card table-card">
+        <div className="section-heading">
+          <div>
+            <h2>
+              Poslední poptávky <span className="count-pill">{total}</span>
+            </h2>
+            <p>Nejnovější zprávy od vašich zákazníků.</p>
+          </div>
+          <Link href="/admin/poptavky" className="text-link">
+            Zobrazit všechny <ArrowRight size={16} />
+          </Link>
+        </div>
+        <InquiryTable rows={recent} />
+        <div className="table-footer">
+          <span>
+            Zobrazeno {recent.length} z {total} poptávek
+          </span>
+          <span>Každá poptávka je nová příležitost.</span>
+        </div>
+      </section>
+      <div className="dashboard-bottom">
+        <div className="mini-card">
+          <span className="mini-icon">
+            <ArrowUpRight size={22} />
+          </span>
+          <div>
+            <h3>Váš formulář je připravený</h3>
+            <p>Jedno místo, kde začínají všechny vaše zakázky.</p>
+          </div>
+          <Link
+            href="/"
+            target="_blank"
+            className="icon-button"
+            aria-label="Otevřít veřejný formulář"
+          >
+            <ArrowUpRight size={20} />
+          </Link>
+        </div>
+        <div className="mini-card">
+          <span className="mini-icon">
+            <CheckCheck size={22} />
+          </span>
+          <div>
+            <h3>
+              {c.EMAIL_MODE === 'demo'
+                ? 'E-maily v bezpečném demo režimu'
+                : 'E-mailové zprávy pod dohledem'}
+            </h3>
+            <p>
+              {c.EMAIL_MODE === 'demo'
+                ? 'Zprávy se připravují, nikomu se neodesílají.'
+                : 'Přehled potvrzení zákazníkům a upozornění firmě.'}
+            </p>
+          </div>
+          <Link href="/admin/emaily" className="icon-button" aria-label="Zobrazit e-mailové zprávy">
+            <ArrowRight size={20} />
+          </Link>
+        </div>
+      </div>
+    </>
+  );
+}

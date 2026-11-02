@@ -1,0 +1,90 @@
+# Implementační záznam
+
+## Fáze 1 — dokončeno
+
+Pracovní složka byla prázdná. Aplikace pro jednu firmu, bez multi-tenancy.
+Stack: Next.js App Router, TypeScript, Tailwind, Prisma + SQLite, Zod, Nodemailer, Vitest a Playwright. Node.js 24 LTS.
+
+Struktura: `src/app` stránky a HTTP API, `src/components` UI, `src/lib` služby, `prisma` migrace a seed, `tests` testy, `scripts` správa dat.
+
+Model: Inquiry (UUID, kontakty, typ, popis, stav, vytvoření, potvrzení informací o zpracování); Admin (scrypt hash); Session (hash náhodného tokenu, expirace); EmailMessage (příjemce, předmět, text, stav demo/pending/sent/failed, vazba na poptávku).
+
+Příjem uloží poptávku a dva outbox záznamy atomicky. SMTP probíhá až po commitu. Demo nikdy nevytváří SMTP transport. Administrace kontroluje serverovou relaci na každé stránce i API. Mutace vyžadují shodný Origin. Rate limit je pro demo v paměti procesu.
+
+## Plán dalších fází
+
+2. Databáze, validace, příjem a veřejný formulář.
+3. Přihlášení, relace, přehled, filtry, detail a změna stavu.
+4. Náhledy e-mailů, SMTP adaptér, CSV a konfigurace.
+5. Fiktivní seed, testy, návody, retence a provozní omezení.
+6. Lint, typy, jednotkové a E2E testy, produkční build, vizuální ověření.
+
+## Fáze 2 — dokončeno
+
+Prisma schéma a první migrace, SQLite adaptér, Zod validace na obou stranách, český responzivní formulář, serverové API. Velikost těla omezená i při streamu, honeypot, rate limiter a unikátní klíč proti duplicitám. Poptávka a dva outbox záznamy se ukládají atomicky.
+
+## Fáze 3 — dokončeno
+
+Scrypt hesla, serverové relace s hashovaným tokenem a expirací, přihlášení/odhlášení, autorizace každé administrační stránky a API, Origin kontrola mutací. Dashboard, stránkovaný přehled, hledání/filtry, detail a změna stavu s potvrzením. Mobilní navigace, prázdné a chybové stavy.
+
+## Fáze 4 — dokončeno
+
+Dvě textové šablony a oddělený SMTP adaptér. Demo větev nikdy nevytváří SMTP transport. Trvalý outbox s náhledy a stavy. CSV se středníkem, BOM a neutralizací formulí. Konfigurace firmy prostředím a informační přehled nastavení.
+
+## Fáze 5 — dokončeno
+
+18 fiktivních poptávek, 36 demo zpráv, idempotentní seed. CLI správce s resetem relací, CLI náhledu/výmazu podle retence i UUID. README, .env.example, DEPLOYMENT. Vitest a Playwright s izolovanou testovací databází.
+
+## Průběžné opravy při ověřování
+
+- Prisma CLI neotevřelo dosud neexistující SQLite soubor; přidán bezpečný inicializátor a sjednocena relativní cesta CLI/runtime.
+- TSX CLI v sandboxu vyžadovalo blokovaný IPC socket; skripty používají `node --import tsx`.
+- ESLint 10 porušoval peer závislosti Next pluginů; použit kompatibilní ESLint 9 a jeho stav podpory zdokumentován.
+- Turbopack v sandboxu nemohl otevřít interní procesový port; omezení přetrvalo i mimo sandbox. Projekt převeden na podporovaný webpack build, který prošel.
+- Opakování odeslání díky unikátnímu klíči neplánuje druhé SMTP zpracování.
+- Potvrzení změny stavu se zachovává při obnovení serverových dat.
+
+- E2E odhalily chybné bundlování nativního SQLite adaptéru ve webpacku. Adaptér označen jako serverový externí balíček.
+- Playwright selektor chybové hlášky zpřesněn, aby se nepletl s Next route announcerem.
+
+- Cílená diagnostika prokázala, že E2E test změny stavu vybíral stejnojmenný filtr na předchozí stránce ještě během navigace. Test nyní čeká na nadpis detailu. Ovládací prvek navíc zůstává zakázaný do připojení klientských handlerů.
+- Mobilní dokument přetékal kvůli absolutně pozicovanému skrytému popisku posledního sloupce. Relativní kontejner tabulky opravil skutečnou příčinu bez skrývání přetečení celé stránky.
+- Datum a čas se zobrazují výslovně v Europe/Prague. Opakované URL parametry hledání se bezpečně normalizují.
+
+## Fáze 6 — dokončeno, 30. 10. 2026
+
+| Kontrola                  | Výsledek                                                           |
+| ------------------------- | ------------------------------------------------------------------ |
+| `pnpm lint`               | prošlo, bez chyb a varování                                        |
+| `pnpm typecheck`          | prošlo                                                             |
+| `pnpm test`               | 4 soubory, 32 testů prošlo                                         |
+| `pnpm build`              | produkční webpack build prošel                                     |
+| `pnpm test:e2e`           | 4 Chromium scénáře prošly, 8,5 s                                   |
+| Migrace nové izolované DB | prošla při přípravě E2E                                            |
+| Seed demo DB              | 18 poptávek, 36 DEMO zpráv                                         |
+| `pnpm data:purge`         | ověřen bezpečný náhled bez výmazu                                  |
+| Vizuální kontrola         | veřejný formulář desktop/mobil, dashboard, detail, mobilní přehled |
+
+Ověřená kritéria: formulář → trvalé uložení → přihlášený přehled, nepřihlášený přístup zamítnutý, změna stavu po reloadu, dva demo náhledy, žádný SMTP transport v demo větvi, neplatné vstupy odmítnuté, honeypot nic neukládá, CSRF odmítnuto, duplicita nevytvoří druhou poptávku, rate limit 429, CSV BOM a filtrovaná data, odhlášení ruší serverovou relaci, mobilní stránka nepřetéká.
+
+Screenshoty: `test-results/public-desktop.png`, `public-mobile.png`, `admin-desktop.png`, `admin-mobile.png`, `detail-desktop.png`. Jsou ignorované, obsahují jen fiktivní testovací údaje. HTML report: `playwright-report/index.html`.
+
+Omezení ověření: skutečné SMTP ani doručitelnost, Safari/Firefox, produkční infrastruktura, vysoká zátěž, penetrační audit a reálná PostgreSQL migrace nebyly testovány. Nebylo provedeno nasazení ani odeslání skutečných zpráv. Testovací i náhledové servery byly po kontrole zastaveny; aplikaci spustíte podle README. Síťově omezený sandbox vyžadoval povolení pro instalaci balíčků a spuštění lokálních browser testů.
+
+## Redesign — dokončeno, 1. 11. 2026
+
+- Nová paleta: inkoustově tmavá modrá, teplá slonová kost a měděný akcent. Výrazná typografie veřejné stránky, vlastní lokální SVG řemeslného detailu a jasně oddělený formulář.
+- Sjednocený vzhled administrace, přihlášení, detailu a e-mailových náhledů. Nové poptávky zdůrazňuje tmavá karta; stavy mají odlišné štítky.
+- Upravené mobilní rozložení, velikosti textů, focus stavy a kontrast hlavních textů a tlačítek. Opravené zalomení textu pod mobilním formulářem a zesílený kontrast placeholderů.
+- Vizuálně zkontrolován veřejný formulář na desktopu a mobilu, dashboard, detail a mobilní přehled. Screenshot dashboardu nyní čeká na načtený obsah místo zachycení loading stavu.
+- Ověření: 32 jednotkových testů, 4 Chromium E2E scénáře (finální běh 10,4 s), typová kontrola a produkční build prošly. ESLint prošel pro `src`, `tests`, `scripts`, `prisma` a kořenové konfigurační soubory; sousední samostatný projekt `cleanyourtv` nebyl součástí kontroly ani úprav. Formát změněných souborů ověřen Prettierem.
+- E2E používají izolovanou databázi. Skutečné odesílání zůstává vypnuté. Nové závislosti nebyly potřeba. Náhledový a testovací server po kontrole zastaveny; výše uvedená omezení ověření stále platí.
+
+## Přenos na Windows a soukromý GitHub — 2. 11. 2026
+
+- Přidán samostatný návod WINDOWS.md pro PowerShell, instalaci Node 24/pnpm 11.25.0, místní konfiguraci, vytvoření demo databáze a spuštění.
+- Příprava E2E databáze spouští Prisma CLI přímo přes Node; nepoužívá platformně závislé `execFileSync('pnpm', ...)`. Testovací heslo se generuje pro každý běh, pevné přihlašovací heslo bylo odstraněno.
+- Připraveno 78 zdrojových a konfiguračních souborů. `.gitignore` chrání místní `.env`, databáze, klíče, zálohy, exporty, sestavení a knihovny; samostatný sousední projekt není součástí přenosu. `.gitattributes` sjednocuje konce řádků.
+- Kontrola připravených souborů nenašla místní tajné hodnoty ani běžné formáty přístupových klíčů. Příklad `.env.example` obsahuje pouze prázdná hesla a fiktivní údaje. Tato kontrola není nezávislý bezpečnostní audit.
+- Čistá instalace z vybraných souborů v samostatné dočasné složce na macOS: instalace podle lockfile, generování klienta, migrace a seed (18/36), lint, 32 jednotkových testů, build, typová kontrola a 4 E2E scénáře prošly. Původní zkouška v zanořené složce byla kvůli pomalému sestavení zastavena a nahrazena touto oddělenou kopií.
+- Přidán GitHub Actions workflow pro Windows a Linux s read-only oprávněním. Nic nenasazuje a používá pouze demo e-maily a fiktivní testovací data. Výsledek skutečného běhu Windows je nutné ověřit v Actions; místní kontroly proběhly na macOS.
