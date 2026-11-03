@@ -9,7 +9,7 @@ const envSchema = z.object({
     .default('Řekněte nám, co plánujete. Ozveme se vám a společně doladíme detaily.'),
   RESPONSE_TEXT: z.string().default('Obvykle se ozýváme do 2 pracovních dnů.'),
   PRIVACY_CONTROLLER: z.string().default('Dílna Novák, fiktivní demo firma'),
-  PRIVACY_VERSION: z.string().default('2026-10-30'),
+  PRIVACY_VERSION: z.string().default('2026-11-03'),
   RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
   EMAIL_MODE: z.enum(['demo', 'smtp']).default('demo'),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),

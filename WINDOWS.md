@@ -101,3 +101,17 @@ Knihovny i databáze se znovu vytvoří předchozími příkazy. Zdrojový skrip
 - **Port 3000 už používá jiná aplikace:** ukončete její předchozí běh. Pokud port změníte, změňte zároveň `APP_URL` a restartujte aplikaci.
 
 Podrobnosti: [README.md](README.md), [omezení skutečného provozu](DEPLOYMENT.md). Postup instalace pnpm vychází z [oficiální dokumentace](https://pnpm.io/installation); přímo používáme verzi připnutou pro tento projekt.
+
+## Aktualizace na verzi s fotografiemi a poznámkami
+
+Zastavte aplikaci a nejprve zálohujte databázi (při zastaveném procesu). Stáhněte aktuální zdroje ze soukromého GitHubu a ponechte si vlastní `.env`. Potom v PowerShellu spusťte:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm db:generate
+pnpm db:migrate
+pnpm build
+pnpm start
+```
+
+Migrace zachová dosavadní poptávky. V `.env` změňte `PRIVACY_VERSION` na `2026-11-03`, protože informace nově zahrnují fotografie. Ukázkové poznámky a termíny vznikají při vytvoření nové demo DB; opakovaný seed vlastní poznámky nepřepíše. Fotografie i poznámky jsou součástí DB, a tedy i její zálohy. Tyto soubory do GitHubu nepatří.

@@ -14,10 +14,12 @@ try {
   if (args.includes('--apply')) {
     await db.inquiry.deleteMany({ where });
     await db.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
-    console.info(`Vymazáno poptávek: ${count}. Související e-mailové záznamy odstraněny kaskádou.`);
+    console.info(
+      `Vymazáno poptávek: ${count}. Fotografie, poznámky, termíny a e-mailové záznamy byly odstraněny spolu s nimi.`,
+    );
   } else
     console.info(
-      `Náhled: k výmazu ${count} poptávek a jejich e-maily. Pro skutečný výmaz přidejte --apply.`,
+      `Náhled: k výmazu ${count} poptávek včetně fotografií, poznámek, termínů a e-mailů. Pro skutečný výmaz přidejte --apply.`,
     );
 } finally {
   await db.$disconnect();

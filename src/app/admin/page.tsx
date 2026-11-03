@@ -12,12 +12,22 @@ import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { getConfig } from '@/lib/config';
 import { InquiryTable } from '@/components/inquiry-table';
+import { pragueToday } from '@/lib/planning';
+import { ReminderBadge } from '@/components/reminder-badge';
 export default async function Dashboard() {
   await requireAdmin();
   const c = getConfig();
-  const [counts, recent] = await Promise.all([
+  const today = pragueToday();
+  const [counts, recent, reminders, overdue, dueToday] = await Promise.all([
     db.inquiry.groupBy({ by: ['status'], _count: true }),
     db.inquiry.findMany({ orderBy: { createdAt: 'desc' }, take: 6 }),
+    db.inquiry.findMany({
+      where: { status: { not: 'DONE' }, nextStepDate: { not: null } },
+      orderBy: [{ nextStepDate: 'asc' }, { createdAt: 'asc' }],
+      take: 5,
+    }),
+    db.inquiry.count({ where: { status: { not: 'DONE' }, nextStepDate: { lt: today } } }),
+    db.inquiry.count({ where: { status: { not: 'DONE' }, nextStepDate: today } }),
   ]);
   const count = (status: string) => counts.find((r) => r.status === status)?._count ?? 0;
   const total = counts.reduce((sum, r) => sum + r._count, 0);
@@ -101,6 +111,41 @@ export default async function Dashboard() {
         <Link href={count('NEW') ? '/admin/poptavky?status=NEW' : '/'}>
           {count('NEW') ? 'Prohlédnout nové' : 'Otevřít formulář'} <ArrowRight size={17} />
         </Link>
+      </section>
+      <section className="card reminders-card" aria-label="Připomínky">
+        <div className="section-heading">
+          <div>
+            <h2>Na co navázat</h2>
+            <p>
+              {overdue} po termínu · {dueToday} na dnešek
+            </p>
+          </div>
+          <Link href="/admin/poptavky?reminders=1" className="text-link">
+            Všechny připomínky <ArrowRight size={16} />
+          </Link>
+        </div>
+        {reminders.length ? (
+          <ul className="reminders-list">
+            {reminders.map((item) => (
+              <li key={item.id}>
+                <Link href={`/admin/poptavky/${item.id}`}>
+                  <span>
+                    <strong>{item.nextStep}</strong>
+                    <small>
+                      {item.name} · {item.jobType}
+                    </small>
+                  </span>
+                  <ReminderBadge date={item.nextStepDate!} today={today} />
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="photo-empty">
+            Máte čistý stůl. Další krok a jeho termín nastavíte v detailu poptávky.
+          </p>
+        )}
       </section>
       <section className="card table-card">
         <div className="section-heading">

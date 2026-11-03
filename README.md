@@ -77,12 +77,13 @@ tests/unit/              Vitest
 tests/e2e/               Playwright proti produkčnímu buildu
 ```
 
-- `Inquiry`: UUID, kontakty, typ, popis, `NEW / IN_PROGRESS / DONE`, čas přijetí a změny, čas seznámení s informacemi a jejich verze, unikátní klíč odeslání.
+- `Inquiry`: soukromé poznámky, další krok a jeho datum (YYYY-MM-DD v pražském kalendáři), UUID, kontakty, typ, popis, `NEW / IN_PROGRESS / DONE`, čas přijetí a změny, čas seznámení s informacemi a jejich verze, unikátní klíč odeslání.
+- `InquiryPhoto`: normalizovaný JPEG uložený v DB, rozměry, pořadí a vazba na poptávku s kaskádovým výmazem.
 - `Admin`: účet a scrypt hash se solí; žádné heslo v plaintextu v databázi.
 - `Session`: SHA-256 hash kryptograficky náhodného 256bitového tokenu, serverová expirace 8 hodin a vazba na účet. Cookie je HttpOnly, SameSite=Lax a volitelně Secure.
 - `EmailMessage`: outbox i auditní přehled náhledů, příjemce, text, předmět, druh zprávy a stav `PENDING / DEMO / SENT / FAILED`. Obsah obsahuje osobní údaje a je přístupný pouze přihlášenému správci.
 
-Příjem vytvoří poptávku a dva e-mailové záznamy jednou atomickou nested create operací Prisma. Unikátní klíč brání dvojímu uložení stejného odeslání. Texty a transport se zpracují až po uložení přes Next.js `after()`. Chyba přípravy či SMTP nemění poptávku. Technické konzolové logy obsahují jen typ události a stav, žádné adresy ani těla zpráv. V demo větvi se `createTransport` vůbec nevolá.
+Příjem vytvoří poptávku, případné fotografie a dva e-mailové záznamy jednou atomickou nested create operací Prisma. Unikátní klíč brání dvojímu uložení stejného odeslání. Texty a transport se zpracují až po uložení přes Next.js `after()`. Chyba přípravy či SMTP nemění poptávku. Technické konzolové logy obsahují jen typ události a stav, žádné adresy ani těla zpráv. V demo větvi se `createTransport` vůbec nevolá.
 
 V1 nemá trvalého workeru ani automatické opakování e-mailů. Pád procesu může nechat záznam ve stavu PENDING; chyba při SMTP dává FAILED. Správce vidí problém v administraci a může zákazníka kontaktovat ručně. Hromadné doposílání či automatický přechod starých DEMO zpráv na SMTP není implementovaný. SMTP varianta byla ověřena pouze s mockovaným transportem; skutečná zpráva nebyla odeslána.
 
@@ -108,7 +109,7 @@ Testy ověřují celý tok příjmu, nepřihlášený přístup, stav po reloadu
 ```sh
 # Pouze náhled počtu starých záznamů:
 pnpm data:purge
-# Skutečný výmaz všech poptávek starších než RETENTION_DAYS včetně e-mailů:
+# Skutečný výmaz všech poptávek starších než RETENTION_DAYS včetně e-mailů, fotografií a soukromých poznámek:
 pnpm data:purge --apply
 # Náhled konkrétní žádosti podle UUID; pro výmaz přidejte --apply:
 pnpm data:purge --id UUID_POPTAVKY
@@ -123,3 +124,14 @@ Projekt používá Next.js 16 App Router, React 19, TypeScript 5, Tailwind 4, Pr
 SQLite vyhledávání `contains` nemá plnou českou normalizaci velikosti písmen/diakritiky. Služba je určena pro jeden proces a malý objem dat; CSV se skládá v paměti. Detaily bezpečnosti, přechodu na PostgreSQL a provozních omezení jsou v `DEPLOYMENT.md`. Postup a výsledky ověření jsou v `IMPLEMENTATION.md`.
 
 Podklady pro volbu platformy: [Node.js releases](https://nodejs.org/en/about/previous-releases), [Next.js App Router](https://nextjs.org/docs/app/getting-started/installation), [Prisma SQLite](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/sqlite).
+
+## Fotografie, poznámky a připomínky
+
+1. Zákazník může před odesláním vybrat až 3 fotografie JPG, PNG nebo WebP, každou do 5 MB a 25 megapixelů. Vidí náhledy a může soubor odebrat. HEIC, SVG a animace nejsou podporované.
+2. Majitel otevře detail poptávky. Fotografie se zobrazí pouze po přihlášení; kliknutí otevře větší obrázek. Aplikace je zmenší nejvýše na 2048 × 2048 px a odstraní původní metadata včetně GPS. Původní soubor ani jeho název se neukládá.
+3. Do **Soukromých poznámek** lze zapsat domluvu se zákazníkem. **Další krok** a **Termín dalšího kroku** se vyplňují společně, například „Zavolat kvůli zaměření“ a zítřejší datum. Změny potvrďte tlačítkem **Uložit poznámky a krok**.
+4. Dashboard ukazuje nejbližší kroky a zvýrazní dnešní nebo zpožděné. Přes odkaz na všechny připomínky lze zobrazit celý seznam a filtrovat jej. Dokončené poptávky se nezobrazují; při opětovném otevření se jejich uložený krok vrátí. Tlačítko pro zrušení připomínky vymaže krok a datum; změnu je třeba uložit.
+
+Poznámky, další kroky ani fotografie se nepřidávají do e-mailů nebo CSV. Připomínky jsou vidět v aplikaci po načtení stránky, neposílají SMS ani e-maily. Nová demo databáze obsahuje i tři ukázkové další kroky; opakovaný seed existující záznamy nepřepisuje.
+
+Po aktualizaci existující instalace zastavte aplikaci, vytvořte konzistentní zálohu DB, spusťte `pnpm install --frozen-lockfile`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm build` a `pnpm start`. Migrace přidává nové údaje bez mazání stávajících poptávek. Pro změněné informace o fotografiích nastavte `PRIVACY_VERSION=2026-11-03` v místním `.env`. Zálohy ani `.env` neposílejte do GitHubu.

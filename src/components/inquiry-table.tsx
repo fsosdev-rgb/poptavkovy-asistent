@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { Inquiry } from '@/generated/prisma/client';
 import { EmptyState, formatDate, StatusBadge } from './ui';
+import { pragueToday } from '@/lib/planning';
+import { ReminderBadge } from './reminder-badge';
 export function InquiryTable({ rows, filtered = false }: { rows: Inquiry[]; filtered?: boolean }) {
+  const today = pragueToday();
   if (!rows.length)
     return (
       <EmptyState
@@ -47,6 +50,9 @@ export function InquiryTable({ rows, filtered = false }: { rows: Inquiry[]; filt
                 <Link className="job-cell" href={`/admin/poptavky/${row.id}`}>
                   <strong>{row.jobType}</strong>
                   <small>{row.description}</small>
+                  {row.nextStepDate && row.status !== 'DONE' && (
+                    <ReminderBadge date={row.nextStepDate} today={today} />
+                  )}
                 </Link>
               </td>
               <td>

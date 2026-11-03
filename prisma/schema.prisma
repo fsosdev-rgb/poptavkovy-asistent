@@ -28,14 +28,29 @@ model Inquiry {
   phone String?
   jobType String
   description String
+  privateNotes String @default("")
+  nextStep String @default("")
+  nextStepDate String?
   status InquiryStatus @default(NEW)
   privacyAcknowledgedAt DateTime
   privacyVersion String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   emails EmailMessage[]
+  photos InquiryPhoto[]
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([status, nextStepDate])
+}
+model InquiryPhoto {
+  id String @id @default(uuid())
+  inquiryId String
+  inquiry Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  data Bytes
+  width Int
+  height Int
+  position Int
+  @@unique([inquiryId, position])
 }
 model Admin {
   id String @id @default(uuid())

@@ -1,6 +1,6 @@
 # Poptávkový asistent — kde jsme a co dál
 
-Stav k 2. listopadu 2026. Jednoduchý přehled bez technických pojmů.
+Stav k 3. listopadu 2026. Jednoduchý přehled bez technických pojmů.
 
 ## Co vytváříme
 
@@ -30,15 +30,22 @@ Základní cesta od odeslání poptávky po její vyřízení už funguje. Před
 - **Ukázková data:** 18 vymyšlených českých poptávek a 36 ukázkových e-mailů.
 - **Návody:** máme postup spuštění, popsaná omezení a postup pro odstranění starých zákaznických údajů. Automatické pravidelné mazání zatím není zapnuté.
 
+- **Fotografie zakázky:** zákazník může přiložit až tři obrázky. Majitel je uvidí po přihlášení; cizí návštěvník je neotevře.
+- **Soukromé poznámky:** majitel si k poptávce uloží domluvu nebo důležité podrobnosti. Zákazník je nevidí a do e-mailu ani Excelu se nepřidávají.
+- **Další krok a termín:** například „Zavolat kvůli zaměření“. Přehled zvýrazní dnešní a zpožděné úkoly. Dokončené poptávky z připomínek zmizí. Připomínky jsou zatím jen v aplikaci, neposílají zprávy.
+- **Přenos na Windows:** máme samostatný návod a soukromý [GitHub projektu](https://github.com/fsosdev-rgb/poptavkovy-asistent). Hesla, databáze a zákaznické fotografie se do něj neukládají.
+
 ## Jak aplikace vypadá
 
 Nový vzhled používá tmavou modrou, teplou světlou barvu a měděné doplňky. Úvodní stránka má výrazný nadpis a přehledný formulář. Prostředí pro majitele má levou nabídku, jasné počty poptávek a barevně odlišené stavy. Rozložení je upravené také pro telefon.
 
 ## Co jsme už ověřili
 
-Při poslední kontrole 1. listopadu prošlo 32 menších automatických kontrol a 4 scénáře v prohlížeči, které napodobují práci člověka. Prošlo také sestavení aplikace a kontroly jejího kódu.
+Při poslední kontrole 3. listopadu prošlo 54 menších automatických kontrol a 4 scénáře v prohlížeči, které napodobují práci člověka. Prošlo také sestavení aplikace a kontroly jejího kódu.
 
 Ověřili jsme například odeslání a uložení poptávky, přihlášení, zamítnutí přístupu bez přihlášení, změnu stavu, náhledy e-mailů, stažení pro Excel a ovládání na mobilním rozměru obrazovky.
+
+Nově jsme ověřili také přiložení a chráněné otevření fotografie, uložení poznámek a termínu po obnovení stránky, připomínky a jejich skrytí při dokončení.
 
 To potvrzuje fungování testovaných postupů. Zatím jsme neověřili doručování skutečných e-mailů, dlouhodobý provoz na internetu, velké množství návštěvníků ani chování ve všech prohlížečích. Samostatná důkladná bezpečnostní prověrka ještě neproběhla.
 
@@ -80,7 +87,7 @@ Po dokončení přípravy nechat aplikaci používat jednu firmu a sledovat, zda
 
 Automatické odpovědi pomocí umělé inteligence, platby, předplatné, cenové nabídky, SMS, WhatsApp ani společný systém pro mnoho firem. Nejsou součástí první verze.
 
-Fotografie zakázky, soukromé poznámky majitele nebo připomínky nevyřízených poptávek mohou být užitečné později. Rozhodl bych o nich až podle zkušeností první firmy.
+Fotografie, soukromé poznámky a připomínky jsme už přidali, aby první ukázka lépe odpovídala každodenní práci firmy. Další rozšíření vybereme podle zkušeností prvního majitele.
 
 ## Nejbližší rozhodnutí
 

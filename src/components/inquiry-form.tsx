@@ -3,11 +3,14 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, CheckCircle2, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { inquirySchema, jobTypes } from '@/lib/validation';
+import { PhotoPicker } from './photo-picker';
+import { photoSelectionError } from '@/lib/photo-limits';
 export function InquiryForm({ responseText }: { responseText: string }) {
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
   const submissionKey = useRef<string | null>(null);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,12 +32,21 @@ export function InquiryForm({ responseText }: { responseText: string }) {
       if (field) (form.elements.namedItem(String(field)) as HTMLElement)?.focus();
       return;
     }
+    const photoError = photoSelectionError(photos);
+    if (photoError) {
+      setMessage(photoError);
+      form.querySelector<HTMLInputElement>('#photos')?.focus();
+      return;
+    }
+    const multipart = new FormData();
+    multipart.set('payload', JSON.stringify(parsed.data));
+    photos.forEach((photo) => multipart.append('photos', photo));
     setBusy(true);
     try {
       const response = await fetch('/api/poptavky', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed.data),
+        headers: photos.length ? undefined : { 'Content-Type': 'application/json' },
+        body: photos.length ? multipart : JSON.stringify(parsed.data),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -43,6 +55,7 @@ export function InquiryForm({ responseText }: { responseText: string }) {
         return;
       }
       setSent(true);
+      setPhotos([]);
     } catch {
       setMessage('Spojení se nezdařilo. Zkuste odeslání znovu, vyplněné údaje zůstaly zachované.');
     } finally {
@@ -183,6 +196,7 @@ export function InquiryForm({ responseText }: { responseText: string }) {
         <label htmlFor="website">Webová stránka — nevyplňujte</label>
         <input id="website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
+      <PhotoPicker onChange={setPhotos} disabled={busy} />
       <div>
         <label className="check-label">
           <input name="privacy" type="checkbox" required {...aria('privacy')} />

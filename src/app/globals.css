@@ -2499,3 +2499,215 @@ hr {
     scroll-behavior: auto !important;
   }
 }
+
+/* Fotografie a soukromý pracovní plán */
+.photo-picker {
+  padding: 18px;
+  border: 1px dashed #bcb5a8;
+  border-radius: 9px;
+  background: #f0ebe2;
+}
+.photo-picker label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.photo-previews {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.photo-previews li {
+  position: relative;
+  min-width: 0;
+}
+.photo-previews img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: white;
+}
+.photo-previews li > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  margin-top: 5px;
+}
+.photo-previews .icon-button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  background: var(--surface);
+}
+.inquiry-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 24px;
+}
+.inquiry-photos a {
+  min-width: 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+.inquiry-photos img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin-bottom: 8px;
+  background: var(--bg);
+}
+.photo-empty {
+  padding: 24px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.planning-editor {
+  padding: 24px;
+}
+.planning-editor fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.planning-editor .field {
+  margin-bottom: 18px;
+}
+.planning-editor textarea {
+  width: 100%;
+  min-height: 120px;
+}
+.planning-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 16px;
+}
+.planning-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.planning-editor .success-text,
+.planning-editor .field-error {
+  margin-top: 14px;
+}
+.detail-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.reminders-card {
+  margin-bottom: 28px;
+}
+.reminders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reminders-list li + li {
+  border-top: 1px solid var(--border);
+}
+.reminders-list a {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+}
+.reminders-list a:hover {
+  background: var(--paper);
+}
+.reminders-list a > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.reminders-list strong {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.reminders-list small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.reminder-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.reminder-badge.overdue {
+  color: #97301d;
+  background: #fce9e2;
+  border-color: #eac6b9;
+}
+.reminder-badge.today {
+  color: #805012;
+  background: #fff2d8;
+  border-color: #ead4a9;
+}
+.reminder-badge.upcoming {
+  color: #3f5a71;
+  background: #eaf0f5;
+  border-color: #cfdae3;
+}
+.job-cell .reminder-badge {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .planning-fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .inquiry-photos {
+    gap: 10px;
+    padding: 18px;
+  }
+  .inquiry-photos img {
+    height: 100px;
+  }
+  .planning-editor {
+    padding: 18px;
+  }
+  .planning-actions .button {
+    width: 100%;
+  }
+  .reminders-card .section-heading {
+    align-items: flex-start;
+    gap: 12px;
+    flex-direction: column;
+  }
+  .reminders-list a {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px;
+  }
+  .reminders-list a > span:first-child {
+    flex-basis: 100%;
+  }
+  .reminders-list a > svg {
+    margin-left: auto;
+  }
+}

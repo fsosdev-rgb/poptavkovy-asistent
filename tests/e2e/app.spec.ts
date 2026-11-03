@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import sharp from 'sharp';
 const origin = 'http://127.0.0.1:3100';
 const password = process.env.E2E_ADMIN_PASSWORD;
 if (!password) throw new Error('Chybí dočasné heslo vytvořené konfigurací Playwright.');
@@ -24,6 +25,17 @@ test('nepřihlášený návštěvník nemůže číst export, detail ani měnit 
   await expect(page).toHaveURL(/prihlaseni/);
   expect((await request.get('/api/admin/export')).status()).toBe(401);
   expect(
+    (await request.get('/api/admin/fotografie/15e47f59-1088-4710-88ba-c1ae28a448c7')).status(),
+  ).toBe(401);
+  expect(
+    (
+      await request.patch('/api/admin/poptavky/15e47f59-1088-4710-88ba-c1ae28a448c7/plan', {
+        headers: { origin },
+        data: { privateNotes: 'test', nextStep: '', nextStepDate: '' },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(
     (
       await request.patch('/api/admin/poptavky/15e47f59-1088-4710-88ba-c1ae28a448c7', {
         headers: { origin },
@@ -35,6 +47,7 @@ test('nepřihlášený návštěvník nemůže číst export, detail ani měnit 
 
 test('formulář → administrace → změna stavu → e-mailový náhled → CSV → odhlášení', async ({
   page,
+  request,
 }) => {
   await page.goto('/');
   await page.screenshot({ path: 'test-results/public-desktop.png', fullPage: true });
@@ -50,6 +63,22 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
       'Potřebuji dubovou knihovnu na míru. Rozměry 240 × 220 cm. <script>alert("xss")</script>',
     );
   await page.getByRole('checkbox').check();
+  const picture = await sharp({
+    create: { width: 120, height: 80, channels: 3, background: '#b84d29' },
+  })
+    .jpeg()
+    .toBuffer();
+  await page
+    .getByLabel('Fotografie k poptávce')
+    .setInputFiles({ name: 'ukazka.jpg', mimeType: 'image/jpeg', buffer: picture });
+  await expect(page.getByAltText('Náhled fotografie 1')).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .getByAltText('Náhled fotografie 1')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBe(120);
   await page.getByRole('button', { name: 'Odeslat nezávaznou poptávku' }).click();
   await expect(page.getByRole('heading', { name: 'Děkujeme za poptávku.' })).toBeVisible();
   await page.goto('/prihlaseni');
@@ -69,6 +98,15 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
   await expect(page.getByRole('table').getByText('E2E Řemeslník', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Detail poptávky od E2E Řemeslník' }).click();
   await expect(page.getByRole('heading', { name: 'Kontaktní údaje' })).toBeVisible();
+  const photoUrl = await page
+    .getByRole('link', { name: 'Otevřít fotografii 1', exact: true })
+    .getAttribute('href');
+  expect((await request.get(photoUrl!)).status()).toBe(401);
+  const photoResponse = await page.request.get(photoUrl!);
+  expect(photoResponse.status()).toBe(200);
+  expect(photoResponse.headers()['content-type']).toBe('image/jpeg');
+  expect(photoResponse.headers()['cache-control']).toContain('no-store');
+  expect((await sharp(await photoResponse.body()).metadata()).width).toBe(120);
   await expect(
     page.getByText('<script>alert("xss")</script>', { exact: false }).first(),
   ).toBeVisible();
@@ -89,6 +127,78 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
   expect(bytes.toString('utf8')).toContain('V řešení');
   expect(bytes.toString('utf8')).not.toContain('Jan Dvořák');
   const id = page.url().split('/').at(-1);
+  const plan = {
+    privateNotes: 'Soukromá domluva: dub, zaměření příští týden.',
+    nextStep: 'Zavolat E2E zákazníkovi',
+    nextStepDate: '2020-01-01',
+  };
+  await page.getByLabel('Soukromé poznámky').fill(plan.privateNotes);
+  await page.getByLabel('Další krok', { exact: true }).fill(plan.nextStep);
+  await page.getByLabel('Termín dalšího kroku').fill(plan.nextStepDate);
+  await page.getByRole('button', { name: 'Uložit poznámky a krok' }).click();
+  await expect(page.getByText('Poznámky a další krok byly uloženy.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Soukromé poznámky')).toHaveValue(plan.privateNotes);
+  await expect(page.getByLabel('Termín dalšího kroku')).toHaveValue(plan.nextStepDate);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: 'test-results/detail-planning.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.getByLabel('Soukromé poznámky')).toBeVisible();
+  await page.screenshot({ path: 'test-results/detail-planning-mobile.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  const privateCsv = await page.request.get('/api/admin/export?q=E2E&reminders=1');
+  expect(await privateCsv.text()).toContain('E2E Řemeslník');
+  expect(await privateCsv.text()).not.toContain(plan.privateNotes);
+  expect(
+    (
+      await page.request.patch(`/api/admin/poptavky/${id}/plan`, {
+        headers: { origin: 'https://evil.test' },
+        data: plan,
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.patch(`/api/admin/poptavky/${id}/plan`, {
+        headers: { origin },
+        data: { ...plan, nextStepDate: '2026-02-30' },
+      })
+    ).status(),
+  ).toBe(422);
+  await page.goto('/admin');
+  const reminder = page
+    .getByRole('region', { name: 'Připomínky' })
+    .getByRole('link')
+    .filter({ hasText: plan.nextStep });
+  await expect(reminder).toContainText('Po termínu');
+  await page.screenshot({ path: 'test-results/dashboard-reminders.png', fullPage: true });
+  expect(await (await page.request.get('/api/admin/export?reminders=1&q=E2E')).text()).toContain(
+    'E2E Řemeslník',
+  );
+  await page.request.patch(`/api/admin/poptavky/${id}`, {
+    headers: { origin },
+    data: { status: 'DONE' },
+  });
+  await page.reload();
+  await expect(reminder).toHaveCount(0);
+  expect(
+    await (await page.request.get('/api/admin/export?reminders=1&q=E2E')).text(),
+  ).not.toContain('E2E Řemeslník');
+  await page.request.patch(`/api/admin/poptavky/${id}`, {
+    headers: { origin },
+    data: { status: 'IN_PROGRESS' },
+  });
+  await page.reload();
+  await expect(reminder).toBeVisible();
+  await reminder.click();
+  await expect(page.getByRole('heading', { name: 'Vaše poznámky a další krok' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zrušit připomínku' }).click();
+  await page.getByRole('button', { name: 'Uložit poznámky a krok' }).click();
+  await expect(page.getByText('Poznámky a další krok byly uloženy.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Termín dalšího kroku')).toHaveValue('');
+  await expect(page.getByLabel('Soukromé poznámky')).toHaveValue(plan.privateNotes);
   expect(
     (
       await page.request.patch(`/api/admin/poptavky/${id}`, {

@@ -14,6 +14,14 @@ export function checkOrigin(request: Request) {
 export async function readJson(request: Request, maxBytes = 24000) {
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     throw new HttpError(415, 'Požadavek musí obsahovat JSON.');
+  const body = await readBody(request, maxBytes);
+  try {
+    return JSON.parse(body.toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'Neplatný formát požadavku.');
+  }
+}
+export async function readBody(request: Request, maxBytes: number) {
   if (Number(request.headers.get('content-length') ?? 0) > maxBytes)
     throw new HttpError(413, 'Požadavek je příliš velký.');
   const reader = request.body?.getReader();
@@ -30,11 +38,7 @@ export async function readJson(request: Request, maxBytes = 24000) {
     }
     chunks.push(value);
   }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw new HttpError(400, 'Neplatný formát požadavku.');
-  }
+  return Buffer.concat(chunks);
 }
 export function errorResponse(error: unknown) {
   if (error instanceof HttpError)

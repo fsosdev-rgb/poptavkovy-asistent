@@ -7,13 +7,20 @@ import { db } from '@/lib/db';
 import { formatDate, StatusBadge } from '@/components/ui';
 import { StatusEditor } from '@/components/status-editor';
 import { EmailPreview } from '@/components/email-preview';
+import { PlanningEditor } from '@/components/planning-editor';
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const inquiry = await db.inquiry.findUnique({
     where: { id },
-    include: { emails: { orderBy: { createdAt: 'asc' } } },
+    include: {
+      emails: { orderBy: { createdAt: 'asc' } },
+      photos: {
+        orderBy: { position: 'asc' },
+        select: { id: true, width: true, height: true, position: true },
+      },
+    },
   });
   if (!inquiry) notFound();
   return (
@@ -42,6 +49,49 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
               <CalendarDays size={15} /> Naposledy upraveno {formatDate(inquiry.updatedAt, true)}
             </div>
           </section>
+          <section className="card detail-card">
+            <div className="section-heading">
+              <div>
+                <h2>
+                  Fotografie od zákazníka{' '}
+                  <span className="count-pill">{inquiry.photos.length}</span>
+                </h2>
+                <p>Otevřením fotografie zobrazíte větší náhled.</p>
+              </div>
+            </div>
+            {inquiry.photos.length ? (
+              <div className="inquiry-photos">
+                {inquiry.photos.map((photo) => (
+                  <a
+                    key={photo.id}
+                    href={`/api/admin/fotografie/${photo.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Otevřít fotografii ${photo.position + 1}`}
+                  >
+                    {/* Chráněné obrázky se nesmí ukládat do veřejné Next image cache. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/admin/fotografie/${photo.id}`}
+                      width={photo.width}
+                      height={photo.height}
+                      alt={`Fotografie ${photo.position + 1} k poptávce`}
+                    />
+                    <span>Fotografie {photo.position + 1} ↗</span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="photo-empty">Zákazník k této poptávce nepřiložil fotografie.</p>
+            )}
+          </section>
+          <PlanningEditor
+            id={inquiry.id}
+            privateNotes={inquiry.privateNotes}
+            nextStep={inquiry.nextStep}
+            nextStepDate={inquiry.nextStepDate}
+            completed={inquiry.status === 'DONE'}
+          />
           <section className="card detail-card">
             <div className="section-heading">
               <div>

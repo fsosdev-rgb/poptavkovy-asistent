@@ -4,7 +4,8 @@ import { getConfig } from './config';
 import { emailContent } from './email-content';
 import { deliverMail } from './mail-delivery';
 import type { InquiryInput } from './validation';
-export async function acceptInquiry(input: InquiryInput) {
+import type { PreparedPhoto } from './photos';
+export async function acceptInquiry(input: InquiryInput, photos: PreparedPhoto[] = []) {
   const config = getConfig();
   // Unikátní klíč chrání i souběžná opakování po výpadku připojení.
   try {
@@ -16,6 +17,7 @@ export async function acceptInquiry(input: InquiryInput) {
         phone: input.phone || null,
         jobType: input.jobType,
         description: input.description,
+        photos: { create: photos },
         privacyAcknowledgedAt: new Date(),
         privacyVersion: config.PRIVACY_VERSION,
         emails: {

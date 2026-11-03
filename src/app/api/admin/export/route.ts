@@ -8,7 +8,11 @@ export async function GET(request: Request) {
     await requireApiAdmin();
     const params = new URL(request.url).searchParams;
     const rows = await db.inquiry.findMany({
-      where: inquiryWhere({ q: params.get('q') ?? '', status: params.get('status') ?? '' }),
+      where: inquiryWhere({
+        q: params.get('q') ?? '',
+        status: params.get('status') ?? '',
+        reminders: params.get('reminders') === '1',
+      }),
       orderBy: { createdAt: 'desc' },
     });
     return new Response(inquiriesCsv(rows), {

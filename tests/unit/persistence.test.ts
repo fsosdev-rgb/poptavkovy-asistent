@@ -56,6 +56,16 @@ describe('Trvalé uložení a e-mailový outbox', () => {
     mocks.findUnique.mockResolvedValue({ id: 'existing' });
     expect(await acceptInquiry(input)).toBeNull();
   });
+  it('ukládá fotografie atomicky se zprávou a e-maily', async () => {
+    mocks.create.mockResolvedValue({ id: 'saved-id' });
+    const photos = [{ data: new Uint8Array([1, 2]), width: 10, height: 20, position: 0 }];
+    await acceptInquiry(input, photos);
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ photos: { create: photos }, emails: expect.any(Object) }),
+      }),
+    );
+  });
   it('SMTP chyba nemění uloženou poptávku a nezastaví přípravu druhého e-mailu', async () => {
     mocks.findUniqueOrThrow.mockResolvedValue({
       id: 'saved-id',
