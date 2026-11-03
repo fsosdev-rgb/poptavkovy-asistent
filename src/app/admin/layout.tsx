@@ -6,7 +6,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await requireAdmin();
   const c = getConfig();
   return (
-    <AdminShell company={c.COMPANY_NAME} email={admin.email} demo={c.EMAIL_MODE === 'demo'}>
+    <AdminShell
+      company={c.COMPANY_NAME}
+      email={admin.email}
+      role={admin.role}
+      name={admin.name}
+      demo={c.EMAIL_MODE === 'demo'}
+    >
       {children}
     </AdminShell>
   );

@@ -1,6 +1,7 @@
 import 'server-only';
 import sharp from 'sharp';
 import { HttpError, readBody, readJson } from './http';
+import { MAX_DOCUMENTS, MAX_DOCUMENT_BYTES, documentSelectionError } from './document-limits';
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, photoSelectionError } from './photo-limits';
 
 export type PreparedPhoto = {
@@ -12,14 +13,17 @@ export type PreparedPhoto = {
 
 export async function readInquiryRequest(
   request: Request,
-): Promise<{ payload: unknown; files: File[] }> {
+): Promise<{ payload: unknown; files: File[]; documents: File[] }> {
   const contentType = request.headers.get('content-type') ?? '';
   if (contentType.startsWith('application/json'))
-    return { payload: await readJson(request), files: [] };
+    return { payload: await readJson(request), files: [], documents: [] };
   if (!contentType.startsWith('multipart/form-data;'))
     throw new HttpError(415, 'Nepodporovaný formát požadavku.');
   // Limit platí i bez Content-Length, ještě před parsováním multipart dat.
-  const bytes = await readBody(request, MAX_PHOTOS * MAX_PHOTO_BYTES + 64 * 1024);
+  const bytes = await readBody(
+    request,
+    MAX_PHOTOS * MAX_PHOTO_BYTES + MAX_DOCUMENTS * MAX_DOCUMENT_BYTES + 64 * 1024,
+  );
   try {
     const form = await new Response(bytes, { headers: { 'Content-Type': contentType } }).formData();
     const payload = form.get('payload');
@@ -34,7 +38,12 @@ export async function readInquiryRequest(
       throw new HttpError(422, 'Neplatná příloha.');
     const error = photoSelectionError(files as File[]);
     if (error) throw new HttpError(422, error);
-    return { payload: JSON.parse(payload), files: files as File[] };
+    const documents = form.getAll('documents');
+    if (documents.some((file) => typeof file === 'string'))
+      throw new HttpError(422, 'Neplatný PDF dokument.');
+    const documentError = documentSelectionError(documents as File[]);
+    if (documentError) throw new HttpError(422, documentError);
+    return { payload: JSON.parse(payload), files: files as File[], documents: documents as File[] };
   } catch (error) {
     if (error instanceof HttpError) throw error;
     throw new HttpError(400, 'Přílohy se nepodařilo načíst. Vyberte je prosím znovu.');

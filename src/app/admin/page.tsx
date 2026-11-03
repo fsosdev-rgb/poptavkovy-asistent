@@ -13,14 +13,29 @@ import { db } from '@/lib/db';
 import { getConfig } from '@/lib/config';
 import { InquiryTable } from '@/components/inquiry-table';
 import { pragueToday } from '@/lib/planning';
+import '@/components/workflow.css';
 import { ReminderBadge } from '@/components/reminder-badge';
 export default async function Dashboard() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const c = getConfig();
   const today = pragueToday();
-  const [counts, recent, reminders, overdue, dueToday] = await Promise.all([
+  const [
+    counts,
+    recent,
+    reminders,
+    overdue,
+    dueToday,
+    unassigned,
+    teamWaiting,
+    customerWaiting,
+    mine,
+  ] = await Promise.all([
     db.inquiry.groupBy({ by: ['status'], _count: true }),
-    db.inquiry.findMany({ orderBy: { createdAt: 'desc' }, take: 6 }),
+    db.inquiry.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+      include: { assignedTo: { select: { name: true, email: true, active: true } } },
+    }),
     db.inquiry.findMany({
       where: { status: { not: 'DONE' }, nextStepDate: { not: null } },
       orderBy: [{ nextStepDate: 'asc' }, { createdAt: 'asc' }],
@@ -28,6 +43,10 @@ export default async function Dashboard() {
     }),
     db.inquiry.count({ where: { status: { not: 'DONE' }, nextStepDate: { lt: today } } }),
     db.inquiry.count({ where: { status: { not: 'DONE' }, nextStepDate: today } }),
+    db.inquiry.count({ where: { status: { not: 'DONE' }, assignedToId: null } }),
+    db.inquiry.count({ where: { status: { not: 'DONE' }, waitingFor: 'TEAM' } }),
+    db.inquiry.count({ where: { status: { not: 'DONE' }, waitingFor: 'CUSTOMER' } }),
+    db.inquiry.count({ where: { status: { not: 'DONE' }, assignedToId: admin.id } }),
   ]);
   const count = (status: string) => counts.find((r) => r.status === status)?._count ?? 0;
   const total = counts.reduce((sum, r) => sum + r._count, 0);
@@ -92,6 +111,20 @@ export default async function Dashboard() {
           </Link>
         ))}
       </div>
+      <section className="workflow-summary" aria-label="Předávání práce">
+        <Link href="/admin/poptavky?assigned=unassigned&open=1">
+          <strong>{unassigned}</strong>Nepřiřazené otevřené
+        </Link>
+        <Link href="/admin/poptavky?waiting=TEAM">
+          <strong>{teamWaiting}</strong>Čeká na nás
+        </Link>
+        <Link href="/admin/poptavky?waiting=CUSTOMER">
+          <strong>{customerWaiting}</strong>Čeká na zákazníka
+        </Link>
+        <Link href="/admin/poptavky?assigned=me&open=1">
+          <strong>{mine}</strong>Moje otevřené
+        </Link>
+      </section>
       <section className="dashboard-nudge">
         <div className="nudge-icon">
           <Sparkles size={21} />

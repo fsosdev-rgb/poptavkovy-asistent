@@ -42,7 +42,7 @@ Build a dev používají podporovaný webpack režim. Na každém počítači in
 5. Rozbalte **Potvrzení zákazníkovi** nebo **Upozornění majiteli**. V demu mají stav **Demo · neodesláno**.
 6. **Exportovat CSV** stáhne aktuálně filtrované poptávky, včetně dalších stran. Export používá UTF-8 BOM, středník, CRLF a ochranu proti interpretaci buněk jako vzorců v Excelu.
 
-Seed obsahuje 18 realistických fiktivních poptávek v různých stavech a 36 demo e-mailů. Adresy používají vyhrazenou doménu `example.test`, telefony se neseedují. Opakovaný seed nevytváří duplicity a nepřepisuje upravené záznamy. Změna `.env` neaktualizuje již uložené e-mailové náhledy.
+Seed obsahuje 18 realistických fiktivních poptávek v různých stavech a 48 demo e-mailů. Adresy používají vyhrazenou doménu `example.test`, telefony se neseedují. Opakovaný seed nevytváří duplicity a nepřepisuje upravené záznamy. Změna `.env` neaktualizuje již uložené e-mailové náhledy.
 
 ## Konfigurace
 
@@ -134,4 +134,22 @@ Podklady pro volbu platformy: [Node.js releases](https://nodejs.org/en/about/pre
 
 Poznámky, další kroky ani fotografie se nepřidávají do e-mailů nebo CSV. Připomínky jsou vidět v aplikaci po načtení stránky, neposílají SMS ani e-maily. Nová demo databáze obsahuje i tři ukázkové další kroky; opakovaný seed existující záznamy nepřepisuje.
 
-Po aktualizaci existující instalace zastavte aplikaci, vytvořte konzistentní zálohu DB, spusťte `pnpm install --frozen-lockfile`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm build` a `pnpm start`. Migrace přidává nové údaje bez mazání stávajících poptávek. Pro změněné informace o fotografiích nastavte `PRIVACY_VERSION=2026-11-03` v místním `.env`. Zálohy ani `.env` neposílejte do GitHubu.
+Po aktualizaci existující instalace zastavte aplikaci, vytvořte konzistentní zálohu DB, spusťte `pnpm install --frozen-lockfile`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm build` a `pnpm start`. Migrace přidává nové údaje bez mazání stávajících poptávek. Pro změněné informace o fotografiích nastavte `PRIVACY_VERSION=2026-11-04` v místním `.env`. Zálohy ani `.env` neposílejte do GitHubu.
+
+## Firemní poptávky a spolupráce týmu
+
+Veřejný formulář přijímá také nepovinný název firmy, počet kusů (1–1 000 000) a požadovaný termín. Jméno představuje kontaktní osobu. Údaje se zobrazí v detailu, zákaznickém/majitelském potvrzení a CSV. Seed obsahuje 24 poptávek a 48 demo zpráv, včetně šesti nových fiktivních výrobních zakázek; původní záznamy nepřepisuje.
+
+Správce otevře **Tým** a vytvoří kolegovi účet se jménem, e-mailem a vlastním heslem alespoň 12 znaků. Přístupové údaje předá bezpečně osobně; aplikace je nikam neposílá. **Člen týmu** může číst a upravovat všechny poptávky jedné firmy, interní poznámky, přílohy a export. **Správce** navíc spravuje účty. Přiřazení není omezení viditelnosti. Každý účet má vlastní serverovou relaci. Deaktivace, reset hesla a změna role zruší jeho relace. Nelze deaktivovat či snížit oprávnění vlastnímu správci; musí zůstat aktivní správce. CLI `pnpm admin:create` slouží i pro obnovu správce a zruší jeho staré relace. Existující účty jsou migrací zachovány jako správci.
+
+V detailu v **Předání práce** vyberte kolegu a **Na koho čekáme**: Bez čekání / Čeká na nás / Čeká na zákazníka. Stav Nová / V řešení / Dokončená zůstává oddělený. Přehled ukazuje nepřiřazené a čekající otevřené poptávky. Filtry „Moje“, „Nepřiřazeno“, konkrétní kolega a druh čekání se zachovají i při CSV exportu. Neaktivnímu kolegovi nelze nově přidělovat; stará přiřazení zůstávají viditelná a správce je ručně předá.
+
+**Historie změn** ukazuje posledních 50 událostí s autorem a časem; celá historie zůstává v DB do výmazu poptávky. Změna a zápis historie proběhnou společně. Zaznamenávají se stavy, přiřazení, čekání, úpravy poznámek a dalšího kroku. Obsah poznámek se nekopíruje, jména původního a nového řešitele se v události zachovají. U starých poptávek se historie doplňuje až od této verze, zpětně se nevymýšlí.
+
+Formuláře v administraci posílají verzi záznamu: pokud mezitím kolega něco změnil, aplikace odmítne přepsání a požádá o obnovení stránky. Před obnovením si zkopírujte rozepsané změny. API kvůli starším klientům přijímá i požadavek bez `expectedUpdatedAt`; takový klient nemá ochranu před přepsáním stejné skupiny polí a platí poslední uložení.
+
+### PDF podklady
+
+Zákazník může přidat až 3 PDF po 5 MiB, nejvýše 100 stran. Server ověřuje skutečnou strukturu, odmítá šifrování, formuláře, odkazy, anotace, vložené soubory a aktivní obsah; přijímá konzervativní podmnožinu běžných statických PDF. Název se normalizuje a stránky se uloží do nového PDF. Podklady se nepřikládají do e-mailu ani CSV. Po přihlášení jsou dostupné pouze ke stažení. Nejde o antivirový audit ani záruku bezpečnosti libovolného dokumentu. Podepsané či interaktivní výkresy je třeba dodat jako prostý export bez těchto prvků.
+
+PDF, fotografie, poznámky i historie jsou v DB, její záloze a retenčním výmazu. Při aktualizaci používejte standardní migrace a `PRIVACY_VERSION=2026-11-04`. Neprovádějte reset existující databáze. Pro čerstvou ukázku přidaných výrobních zakázek lze bezpečně znovu spustit `pnpm db:seed` v demo režimu.

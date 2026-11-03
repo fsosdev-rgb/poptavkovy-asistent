@@ -114,6 +114,42 @@ const fixtures = [
     'Chtěla bych jednoduchou dubovou lavici do předsíně, délka 110 cm, s úložným prostorem na boty pod sedákem. Prosím o informaci, zda umíte vyrobit i čalouněný podsedák.',
     'NEW',
   ],
+  [
+    'Filip Horák',
+    'Kovovýroba',
+    'Poptáváme laserové řezání ocelových přírub z plechu tloušťky 6 mm. Rozměr 180 × 120 mm, čtyři montážní otvory. Prosíme o ověření proveditelnosti a termínu dodání série.',
+    'NEW',
+  ],
+  [
+    'Tereza Němcová',
+    'Kovovýroba',
+    'Potřebujeme ohýbané kryty rozvaděčů z plechu DC01 tloušťky 1,5 mm, rozměr 400 × 300 × 120 mm. Práškový lak RAL 7035. Požadujeme nejprve ověřovací kus.',
+    'IN_PROGRESS',
+  ],
+  [
+    'Daniel Blažek',
+    'Kovovýroba',
+    'Žádáme výrobu svařovaných rámů pro dopravníky, délka 1200 mm. Materiál S235, pohledové svary zabroušené. Před sérií potřebujeme schválit první kus a kontrolní rozměry.',
+    'IN_PROGRESS',
+  ],
+  [
+    'Simona Konečná',
+    'Kovovýroba',
+    'Poptáváme nerezové konzoly z materiálu 1.4301 pro potravinářský provoz. Povrch broušený, bez ostrých hran. Prosíme o potvrzení možností značení výrobní série.',
+    'NEW',
+  ],
+  [
+    'Lukáš Šimek',
+    'Kovovýroba',
+    'Prosíme o zopakování výroby montážních desek z hliníkového plechu 3 mm. Potřebujeme ověřit toleranci polohy otvorů a možnosti balení po deseti kusech.',
+    'DONE',
+  ],
+  [
+    'Monika Vlčková',
+    'Kovovýroba',
+    'Poptáváme prototypové skříně pro měřicí zařízení. Ocelový plech 2 mm, povrch černý jemná struktura. Po vyhodnocení prototypů předpokládáme navazující sérii.',
+    'NEW',
+  ],
 ] as const;
 if (getConfig().EMAIL_MODE !== 'demo') throw new Error('Seed je povolen pouze v EMAIL_MODE=demo.');
 try {
@@ -136,6 +172,26 @@ try {
         : {};
     const data = {
       ...examplePlan,
+      ...(index >= 18
+        ? {
+            companyName: [
+              'Moravské pohony — demo',
+              'Elektrobox — demo',
+              'Dopravníky Haná — demo',
+              'GastroTech — demo',
+              'Montážní technika — demo',
+              'Měřicí systémy — demo',
+            ][index - 18],
+            quantity: [120, 40, 12, 250, 500, 5][index - 18],
+            requestedDate: pragueToday(new Date(Date.now() + (14 + index) * 86400000)),
+            waitingFor:
+              index === 19
+                ? ('CUSTOMER' as const)
+                : index === 20
+                  ? ('TEAM' as const)
+                  : ('NONE' as const),
+          }
+        : {}),
       id,
       submissionKey: key,
       name,
@@ -151,6 +207,7 @@ try {
     await db.inquiry.create({
       data: {
         ...data,
+        events: { create: { message: 'Vytvořena ukázková poptávka.', createdAt } },
         emails: {
           create: (['CUSTOMER', 'OWNER'] as const).map((kind) => ({
             kind,
@@ -164,7 +221,7 @@ try {
     });
   }
   console.info(
-    'Demo data připravena: 18 fiktivních poptávek a 36 demo e-mailů. Existující záznamy zůstaly zachované.',
+    'Demo data připravena: 24 fiktivních poptávek a 48 demo e-mailů. Existující záznamy zůstaly zachované.',
   );
 } finally {
   await db.$disconnect();

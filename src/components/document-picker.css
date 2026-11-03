@@ -1,0 +1,35 @@
+.document-picker {
+  padding: 18px;
+  border: 1px dashed #bcb5a8;
+  border-radius: 9px;
+  background: #f0ebe2;
+}
+.document-picker label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.document-selection {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.document-selection li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+}
+.document-selection li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.document-selection small {
+  color: var(--muted);
+}
+.document-selection svg {
+  flex-shrink: 0;
+}

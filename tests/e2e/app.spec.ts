@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
+import { PDFDocument } from 'pdf-lib';
+import { randomBytes } from 'node:crypto';
 const origin = 'http://127.0.0.1:3100';
 const password = process.env.E2E_ADMIN_PASSWORD;
 if (!password) throw new Error('Chybí dočasné heslo vytvořené konfigurací Playwright.');
@@ -55,6 +57,16 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
   await expect(page.getByRole('alert').filter({ hasText: 'Zkontrolujte' })).toBeVisible();
   await page.getByLabel('Jméno a příjmení').fill('E2E Řemeslník');
   await page.getByLabel('E-mail', { exact: false }).fill('remeslnik@example.test');
+  await page.getByLabel('Název firmy').fill('Výrobní firma E2E');
+  await page.getByLabel('Počet kusů').fill('120');
+  await page.getByLabel('Požadovaný termín').fill('2027-03-20');
+  const pdf = await PDFDocument.create();
+  pdf.addPage([200, 200]);
+  await page.getByLabel('Technické podklady PDF').setInputFiles({
+    name: 'vykres.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await pdf.save()),
+  });
   await page.getByLabel('Telefon').fill('+420 000 000 000');
   await page.getByLabel('Typ zakázky').selectOption('Nábytek na míru');
   await page
@@ -98,6 +110,17 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
   await expect(page.getByRole('table').getByText('E2E Řemeslník', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Detail poptávky od E2E Řemeslník' }).click();
   await expect(page.getByRole('heading', { name: 'Kontaktní údaje' })).toBeVisible();
+  await expect(page.getByText('Výrobní firma E2E', { exact: true })).toBeVisible();
+  const documentUrl = await page
+    .locator('a[href^="/api/admin/dokumenty/"]')
+    .first()
+    .getAttribute('href');
+  expect((await request.get(documentUrl!)).status()).toBe(401);
+  const documentResponse = await page.request.get(documentUrl!);
+  expect(documentResponse.status()).toBe(200);
+  expect(documentResponse.headers()['content-disposition']).toContain('attachment;');
+  expect(documentResponse.headers()['cache-control']).toContain('no-store');
+  expect((await PDFDocument.load(await documentResponse.body())).getPageCount()).toBe(1);
   const photoUrl = await page
     .getByRole('link', { name: 'Otevřít fotografii 1', exact: true })
     .getAttribute('href');
@@ -277,4 +300,174 @@ test('mobilní formulář a navigace administrace', async ({ page }) => {
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
     .toBe(0);
   await page.screenshot({ path: 'test-results/admin-mobile.png', fullPage: true });
+});
+
+test('týmové účty, oprávnění, přiřazení a historie změn', async ({ page, browser, request }) => {
+  expect((await request.post('/api/admin/tym', { headers: { origin }, data: {} })).status()).toBe(
+    401,
+  );
+  await page.goto('/prihlaseni');
+  await page.getByLabel('E-mail správce').fill(credentials.email);
+  await page.getByLabel('Heslo').fill(credentials.password);
+  await page.getByRole('button', { name: 'Přihlásit se' }).click();
+  await expect(page).toHaveURL('/admin');
+  await page.getByRole('link', { name: 'Tým', exact: true }).click();
+  const teamPassword = randomBytes(24).toString('hex');
+  await page.getByLabel('Jméno nového kolegy').fill('Kolegyně Jana');
+  await page.getByLabel('E-mail nového kolegy').fill('jana@example.test');
+  await page.getByLabel('Heslo nového kolegy').fill(teamPassword);
+  const created = page.waitForResponse(
+    (r) => r.url().endsWith('/api/admin/tym') && r.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Vytvořit účet', exact: true }).click();
+  const response = await created;
+  expect(response.status()).toBe(201);
+  const { member } = await response.json();
+  expect(member.passwordHash).toBeUndefined();
+  expect(member.role).toBe('MEMBER');
+  await expect(page.getByText('jana@example.test', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/team-desktop.png', fullPage: true });
+  expect(
+    (
+      await page.request.post('/api/admin/tym', {
+        headers: { origin: 'https://evil.test' },
+        data: {},
+      })
+    ).status(),
+  ).toBe(403);
+  const colleague = await browser.newContext({ baseURL: origin });
+  try {
+    expect(
+      (
+        await colleague.request.post('/api/auth/login', {
+          headers: { origin },
+          data: { email: member.email, password: teamPassword },
+        })
+      ).status(),
+    ).toBe(200);
+    expect(
+      (await colleague.request.post('/api/admin/tym', { headers: { origin }, data: {} })).status(),
+    ).toBe(403);
+    expect(
+      (
+        await colleague.request.patch(`/api/admin/tym/${member.id}`, {
+          headers: { origin },
+          data: { name: member.name, role: 'ADMIN', active: true },
+        })
+      ).status(),
+    ).toBe(403);
+    await page.goto('/admin/poptavky?q=E2E');
+    await page.getByRole('link', { name: 'Detail poptávky od E2E Řemeslník' }).click();
+    await expect(page).toHaveURL(/\/admin\/poptavky\/[a-f0-9-]{36}$/);
+    const id = new URL(page.url()).pathname.split('/').at(-1);
+    expect(
+      (
+        await page.request.patch(`/api/admin/poptavky/${id}/workflow`, {
+          headers: { origin },
+          data: {
+            assignedToId: member.id,
+            waitingFor: 'CUSTOMER',
+            expectedUpdatedAt: '2000-01-01T00:00:00.000Z',
+          },
+        })
+      ).status(),
+    ).toBe(409);
+    await page.getByLabel('Vyřizuje', { exact: true }).selectOption(member.id);
+    await page.getByLabel('Na koho čekáme').selectOption('CUSTOMER');
+    await page.getByRole('button', { name: 'Uložit přiřazení a čekání' }).click();
+    await expect(page.getByText('Přiřazení a čekání byly uloženy.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('Vyřizuje', { exact: true })).toHaveValue(member.id);
+    await expect(page.getByLabel('Na koho čekáme')).toHaveValue('CUSTOMER');
+    await expect(page.getByRole('region', { name: 'Historie změn' })).toContainText(
+      'Čeká na zákazníka',
+    );
+    const count = await page.locator('.history-list li').count();
+    expect(
+      (
+        await page.request.patch(`/api/admin/poptavky/${id}/workflow`, {
+          headers: { origin },
+          data: { assignedToId: member.id, waitingFor: 'CUSTOMER' },
+        })
+      ).status(),
+    ).toBe(200);
+    await page.reload();
+    expect(await page.locator('.history-list li').count()).toBe(count);
+    const csv = await colleague.request.get('/api/admin/export?assigned=me&waiting=CUSTOMER');
+    expect(await csv.text()).toContain('E2E Řemeslník');
+    expect(await csv.text()).not.toContain('Soukromá domluva');
+    expect(
+      await (await colleague.request.get('/api/admin/export?assigned=unassigned')).text(),
+    ).not.toContain('E2E Řemeslník');
+    expect(
+      (
+        await colleague.request.patch(`/api/admin/poptavky/${id}/workflow`, {
+          headers: { origin },
+          data: { assignedToId: member.id, waitingFor: 'TEAM' },
+        })
+      ).status(),
+    ).toBe(200);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Historie změn' })).toContainText(
+      'Kolegyně Jana',
+    );
+    await page.screenshot({ path: 'test-results/team-inquiry-desktop.png', fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    await page.screenshot({ path: 'test-results/team-inquiry-mobile.png', fullPage: true });
+    expect(
+      (
+        await page.request.patch(`/api/admin/tym/${member.id}`, {
+          headers: { origin },
+          data: { name: member.name, role: 'MEMBER', active: false },
+        })
+      ).status(),
+    ).toBe(200);
+    expect((await colleague.request.get('/api/admin/export')).status()).toBe(401);
+    expect(
+      (
+        await colleague.request.post('/api/auth/login', {
+          headers: { origin },
+          data: { email: member.email, password: teamPassword },
+        })
+      ).status(),
+    ).toBe(401);
+    expect(
+      (
+        await page.request.patch(`/api/admin/poptavky/${id}/workflow`, {
+          headers: { origin },
+          data: { assignedToId: member.id, waitingFor: 'TEAM' },
+        })
+      ).status(),
+    ).toBe(422);
+    const newPassword = randomBytes(24).toString('hex');
+    expect(
+      (
+        await page.request.patch(`/api/admin/tym/${member.id}`, {
+          headers: { origin },
+          data: { name: member.name, role: 'MEMBER', active: true, password: newPassword },
+        })
+      ).status(),
+    ).toBe(200);
+    expect(
+      (
+        await colleague.request.post('/api/auth/login', {
+          headers: { origin },
+          data: { email: member.email, password: teamPassword },
+        })
+      ).status(),
+    ).toBe(401);
+    expect(
+      (
+        await colleague.request.post('/api/auth/login', {
+          headers: { origin },
+          data: { email: member.email, password: newPassword },
+        })
+      ).status(),
+    ).toBe(200);
+  } finally {
+    await colleague.close();
+  }
 });

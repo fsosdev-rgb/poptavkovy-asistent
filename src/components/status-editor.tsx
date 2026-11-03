@@ -4,7 +4,15 @@ import { useHydrated } from './use-hydrated';
 import { useRouter } from 'next/navigation';
 import { Check, LoaderCircle } from 'lucide-react';
 import { statuses, statusLabels } from '@/lib/validation';
-export function StatusEditor({ id, status }: { id: string; status: (typeof statuses)[number] }) {
+export function StatusEditor({
+  id,
+  status,
+  updatedAt,
+}: {
+  id: string;
+  updatedAt?: string;
+  status: (typeof statuses)[number];
+}) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [value, setValue] = useState(status);
@@ -20,7 +28,7 @@ export function StatusEditor({ id, status }: { id: string; status: (typeof statu
       const response = await fetch(`/api/admin/poptavky/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: value }),
+        body: JSON.stringify({ status: value, expectedUpdatedAt: updatedAt }),
       });
       const data = await response.json();
       if (!response.ok) {

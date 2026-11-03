@@ -15,11 +15,11 @@ try {
     await db.inquiry.deleteMany({ where });
     await db.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     console.info(
-      `Vymazáno poptávek: ${count}. Fotografie, poznámky, termíny a e-mailové záznamy byly odstraněny spolu s nimi.`,
+      `Vymazáno poptávek: ${count}. Fotografie, PDF, historie změn, poznámky, termíny a e-mailové záznamy byly odstraněny spolu s nimi.`,
     );
   } else
     console.info(
-      `Náhled: k výmazu ${count} poptávek včetně fotografií, poznámek, termínů a e-mailů. Pro skutečný výmaz přidejte --apply.`,
+      `Náhled: k výmazu ${count} poptávek včetně fotografií, PDF, historie změn, poznámek, termínů a e-mailů. Pro skutečný výmaz přidejte --apply.`,
     );
 } finally {
   await db.$disconnect();

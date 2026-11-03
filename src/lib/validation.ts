@@ -10,6 +10,37 @@ export const jobTypes = [
 export const statuses = ['NEW', 'IN_PROGRESS', 'DONE'] as const;
 export const statusLabels = { NEW: 'Nová', IN_PROGRESS: 'V řešení', DONE: 'Dokončená' };
 export const inquirySchema = z.object({
+  companyName: z
+    .string()
+    .trim()
+    .max(160, 'Název firmy může mít nejvýše 160 znaků.')
+    .refine((v) => !/[\r\n\x00-\x1f]/.test(v), 'Název firmy obsahuje nepovolené znaky.')
+    .default(''),
+  quantity: z.preprocess(
+    (v) =>
+      v === '' || v === null || v === undefined
+        ? undefined
+        : typeof v === 'string' && /^\d+$/.test(v)
+          ? Number(v)
+          : v,
+    z
+      .number({ error: 'Zadejte počet kusů jako celé číslo.' })
+      .int('Počet kusů musí být celé číslo.')
+      .min(1, 'Počet kusů musí být alespoň 1.')
+      .max(1000000, 'Počet kusů může být nejvýše 1 000 000.')
+      .optional(),
+  ),
+  requestedDate: z
+    .union([
+      z.literal(''),
+      z.iso
+        .date({ error: 'Zadejte platný požadovaný termín.' })
+        .refine(
+          (v) => v >= '2000-01-01' && v <= '2100-12-31',
+          'Vyberte datum mezi roky 2000 a 2100.',
+        ),
+    ])
+    .default(''),
   name: z
     .string()
     .trim()

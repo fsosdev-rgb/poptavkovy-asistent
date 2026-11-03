@@ -7,6 +7,9 @@ export function csvCell(value: string) {
 export function inquiriesCsv(
   rows: {
     id: string;
+    companyName?: string;
+    quantity?: number | null;
+    requestedDate?: string | null;
     createdAt: Date;
     name: string;
     email: string;
@@ -17,7 +20,19 @@ export function inquiriesCsv(
   }[],
 ) {
   const lines = [
-    ['ID', 'Přijato', 'Jméno', 'E-mail', 'Telefon', 'Typ zakázky', 'Popis', 'Stav'],
+    [
+      'ID',
+      'Přijato',
+      'Jméno',
+      'E-mail',
+      'Telefon',
+      'Typ zakázky',
+      'Popis',
+      'Stav',
+      'Firma',
+      'Počet kusů',
+      'Požadovaný termín',
+    ],
     ...rows.map((r) => [
       r.id,
       r.createdAt.toISOString(),
@@ -27,6 +42,9 @@ export function inquiriesCsv(
       r.jobType,
       r.description,
       statusLabels[r.status],
+      r.companyName ?? '',
+      r.quantity == null ? '' : String(r.quantity),
+      r.requestedDate ?? '',
     ]),
   ];
   return '\uFEFF' + lines.map((row) => row.map(csvCell).join(';')).join('\r\n') + '\r\n';

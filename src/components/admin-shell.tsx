@@ -12,6 +12,7 @@ import {
   Menu,
   Settings2,
   X,
+  Users,
 } from 'lucide-react';
 import { Brand } from './ui';
 export function AdminShell({
@@ -19,11 +20,15 @@ export function AdminShell({
   company,
   email,
   demo,
+  role,
+  name,
 }: {
   children: React.ReactNode;
   company: string;
   email: string;
   demo: boolean;
+  role: 'ADMIN' | 'MEMBER';
+  name: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -34,6 +39,7 @@ export function AdminShell({
     { href: '/admin', label: 'Přehled', icon: LayoutDashboard },
     { href: '/admin/poptavky', label: 'Poptávky', icon: Inbox },
     { href: '/admin/emaily', label: 'E-mailové zprávy', icon: Mail },
+    ...(role === 'ADMIN' ? [{ href: '/admin/tym', label: 'Tým', icon: Users }] : []),
     { href: '/admin/nastaveni', label: 'Nastavení', icon: Settings2 },
   ];
   async function logout() {
@@ -112,7 +118,7 @@ export function AdminShell({
           <div className="profile">
             <div className="avatar">{email.slice(0, 1).toUpperCase()}</div>
             <div>
-              <strong>Správce firmy</strong>
+              <strong>{name || (role === 'ADMIN' ? 'Správce firmy' : 'Člen týmu')}</strong>
               <span title={email}>{email}</span>
             </div>
             <button

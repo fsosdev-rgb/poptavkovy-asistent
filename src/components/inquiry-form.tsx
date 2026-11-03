@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, CheckCircle2, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { inquirySchema, jobTypes } from '@/lib/validation';
+import { DocumentPicker } from './document-picker';
+import { documentSelectionError } from '@/lib/document-limits';
 import { PhotoPicker } from './photo-picker';
 import { photoSelectionError } from '@/lib/photo-limits';
 export function InquiryForm({ responseText }: { responseText: string }) {
@@ -11,6 +13,7 @@ export function InquiryForm({ responseText }: { responseText: string }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [documents, setDocuments] = useState<File[]>([]);
   const submissionKey = useRef<string | null>(null);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,15 +41,22 @@ export function InquiryForm({ responseText }: { responseText: string }) {
       form.querySelector<HTMLInputElement>('#photos')?.focus();
       return;
     }
+    const documentError = documentSelectionError(documents);
+    if (documentError) {
+      setMessage(documentError);
+      return;
+    }
+    const hasAttachments = Boolean(photos.length || documents.length);
     const multipart = new FormData();
     multipart.set('payload', JSON.stringify(parsed.data));
     photos.forEach((photo) => multipart.append('photos', photo));
+    documents.forEach((document) => multipart.append('documents', document));
     setBusy(true);
     try {
       const response = await fetch('/api/poptavky', {
         method: 'POST',
-        headers: photos.length ? undefined : { 'Content-Type': 'application/json' },
-        body: photos.length ? multipart : JSON.stringify(parsed.data),
+        headers: hasAttachments ? undefined : { 'Content-Type': 'application/json' },
+        body: hasAttachments ? multipart : JSON.stringify(parsed.data),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -56,6 +66,7 @@ export function InquiryForm({ responseText }: { responseText: string }) {
       }
       setSent(true);
       setPhotos([]);
+      setDocuments([]);
     } catch {
       setMessage('Spojení se nezdařilo. Zkuste odeslání znovu, vyplněné údaje zůstaly zachované.');
     } finally {
@@ -110,6 +121,20 @@ export function InquiryForm({ responseText }: { responseText: string }) {
           <p>Pár detailů a jsme o krok blíž.</p>
         </div>
         <span className="required-note">* Povinná pole</span>
+      </div>
+      <div className="field">
+        <label htmlFor="companyName">
+          Název firmy <small>nepovinné</small>
+        </label>
+        <input
+          id="companyName"
+          name="companyName"
+          autoComplete="organization"
+          maxLength={160}
+          placeholder="Např. Kovovýroba Příklad s.r.o."
+          {...aria('companyName')}
+        />
+        {error('companyName')}
       </div>
       <div className="form-grid">
         <div className="field">
@@ -175,6 +200,39 @@ export function InquiryForm({ responseText }: { responseText: string }) {
           {error('jobType')}
         </div>
       </div>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="quantity">
+            Počet kusů <small>nepovinné</small>
+          </label>
+          <input
+            id="quantity"
+            name="quantity"
+            type="number"
+            min="1"
+            max="1000000"
+            step="1"
+            placeholder="Např. 100"
+            {...aria('quantity')}
+          />
+          {error('quantity')}
+        </div>
+        <div className="field">
+          <label htmlFor="requestedDate">
+            Požadovaný termín <small>nepovinné</small>
+          </label>
+          <input
+            id="requestedDate"
+            name="requestedDate"
+            type="date"
+            min="2000-01-01"
+            max="2100-12-31"
+            {...aria('requestedDate')}
+          />
+          {error('requestedDate')}
+        </div>
+      </div>
+      <p className="field-hint">Termín je vaše přání; jeho proveditelnost potvrdíme při domluvě.</p>
       <div className="field">
         <label htmlFor="description">
           Co pro vás můžeme vyrobit nebo opravit? <span>*</span>
@@ -197,6 +255,7 @@ export function InquiryForm({ responseText }: { responseText: string }) {
         <input id="website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
       <PhotoPicker onChange={setPhotos} disabled={busy} />
+      <DocumentPicker onChange={setDocuments} disabled={busy} />
       <div>
         <label className="check-label">
           <input name="privacy" type="checkbox" required {...aria('privacy')} />

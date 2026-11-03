@@ -16,23 +16,30 @@ export default function Privacy() {
         </p>
         <h2>Proč údaje potřebujeme</h2>
         <p>
-          Jméno, e-mail, případný telefon, obsah zprávy a dobrovolně přiložené fotografie
-          zpracováváme k vyřízení vaší poptávky a jednání o možné zakázce. Právním základem je
-          provedení opatření před uzavřením smlouvy na vaši žádost (čl. 6 odst. 1 písm. b GDPR).
-          Zaškrtnutí ve formuláři potvrzuje seznámení s těmito informacemi; nejde o souhlas s
-          marketingem.
+          Jméno, e-mail, případný telefon, název firmy, množství a požadovaný termín, obsah zprávy a
+          dobrovolně přiložené fotografie a PDF dokumenty zpracováváme k vyřízení vaší poptávky a
+          jednání o možné zakázce. Právním základem je provedení opatření před uzavřením smlouvy na
+          vaši žádost (čl. 6 odst. 1 písm. b GDPR). Zaškrtnutí ve formuláři potvrzuje seznámení s
+          těmito informacemi; nejde o souhlas s marketingem.
         </p>
         <h2>Uložení a přístup</h2>
         <p>
           Poptávky v této evidenci uchováváme nejdéle {c.RETENTION_DAYS} dnů od přijetí. Stejná
-          lhůta platí pro jejich fotografie, interní poznámky, termíny dalších kroků a e-mailové
-          záznamy. Přístup má oprávněný správce firmy a při skutečném provozu smluvní poskytovatelé
-          hostingu a e-mailu. Údaje nepoužíváme k automatizovanému rozhodování.
+          lhůta platí pro jejich fotografie, PDF dokumenty, interní poznámky, historii změn,
+          přiřazení pracovníkovi, termíny dalších kroků a e-mailové záznamy. Přístup mají oprávnění
+          členové týmu firmy a při skutečném provozu smluvní poskytovatelé hostingu a e-mailu. Údaje
+          nepoužíváme k automatizovanému rozhodování.
         </p>
         <p>
           Fotografie nejsou veřejné. Při uložení je zmenšíme a odstraníme vložené údaje o poloze a
           zařízení. Přikládejte jen obrázky potřebné k zakázce, bez dokladů a zbytečných osobních
           údajů.
+        </p>
+        <p>
+          PDF podklady jsou dostupné pouze přihlášenému týmu ke stažení. Přikládejte jen dokumenty
+          potřebné k zakázce. Jejich obsah může zahrnovat osobní či obchodní údaje; PDF nejsou
+          anonymizována. Historie zaznamenává autora a druh změny, ne původní text soukromých
+          poznámek.
         </p>
         <h2>Vaše práva</h2>
         <p>

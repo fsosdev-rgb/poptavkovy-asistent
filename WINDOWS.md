@@ -115,3 +115,9 @@ pnpm start
 ```
 
 Migrace zachová dosavadní poptávky. V `.env` změňte `PRIVACY_VERSION` na `2026-11-03`, protože informace nově zahrnují fotografie. Ukázkové poznámky a termíny vznikají při vytvoření nové demo DB; opakovaný seed vlastní poznámky nepřepíše. Fotografie i poznámky jsou součástí DB, a tedy i její zálohy. Tyto soubory do GitHubu nepatří.
+
+## Týmová verze z 4. 11. 2026
+
+Stejný aktualizační postup výše nyní doplní účty týmu, firemní údaje, historii a PDF. Původní přihlášení získá roli správce. V místním `.env` nastavte `PRIVACY_VERSION=2026-11-04`. Po přihlášení otevřete **Tým** pro vytvoření kolegů; vlastní hesla nikdy neukládejte do repozitáře. Pro šest dalších výrobních ukázek spusťte v demo režimu `pnpm db:seed`; existující poptávky zůstanou zachované.
+
+Aplikaci spouštějte z kořene projektu podle tohoto návodu. PDF knihovna se načítá ze závislostí projektu a potřebuje podporu Node worker vláken, dostupnou v Node 24. Není potřeba instalovat Acrobat ani externí systémový PDF program.

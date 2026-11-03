@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const admin = await db.admin.findUnique({ where: { email: input.data.email } });
     const dummyHash = 'scrypt:00000000000000000000000000000000:' + '0'.repeat(128);
     const valid = await verifyPassword(input.data.password, admin?.passwordHash ?? dummyHash);
-    if (!admin || !valid) throw new HttpError(401, 'Nesprávný e-mail nebo heslo.');
+    if (!admin || !admin.active || !valid) throw new HttpError(401, 'Nesprávný e-mail nebo heslo.');
     await createSession(admin.id);
     return Response.json({ ok: true });
   } catch (error) {

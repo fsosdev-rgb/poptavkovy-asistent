@@ -10,12 +10,14 @@ export function PlanningEditor({
   nextStep,
   nextStepDate,
   completed,
+  updatedAt,
 }: {
   id: string;
   privateNotes: string;
   nextStep: string;
   nextStepDate: string | null;
   completed: boolean;
+  updatedAt?: string;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -41,7 +43,7 @@ export function PlanningEditor({
       const response = await fetch(`/api/admin/poptavky/${id}/plan`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify({ ...parsed.data, expectedUpdatedAt: updatedAt }),
       });
       const result = await response.json();
       setFailed(!response.ok);

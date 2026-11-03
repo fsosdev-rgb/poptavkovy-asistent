@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   // Nativní SQLite binding se musí načítat z balíčku, nikoli z webpack bundlu.
-  serverExternalPackages: ['@prisma/adapter-better-sqlite3', 'better-sqlite3'],
+  serverExternalPackages: ['@prisma/adapter-better-sqlite3', 'better-sqlite3', 'pdf-lib'],
   async headers() {
     return [
       {

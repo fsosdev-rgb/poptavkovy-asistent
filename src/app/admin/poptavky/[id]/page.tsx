@@ -7,6 +7,9 @@ import { db } from '@/lib/db';
 import { formatDate, StatusBadge } from '@/components/ui';
 import { StatusEditor } from '@/components/status-editor';
 import { EmailPreview } from '@/components/email-preview';
+import { WorkflowEditor } from '@/components/workflow-editor';
+import { formatDay } from '@/lib/planning';
+import '@/components/workflow.css';
 import { PlanningEditor } from '@/components/planning-editor';
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -16,6 +19,12 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     where: { id },
     include: {
       emails: { orderBy: { createdAt: 'asc' } },
+      documents: { select: { id: true, name: true, size: true }, orderBy: { createdAt: 'asc' } },
+      events: {
+        take: 50,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        include: { actor: { select: { name: true, email: true } } },
+      },
       photos: {
         orderBy: { position: 'asc' },
         select: { id: true, width: true, height: true, position: true },
@@ -23,6 +32,10 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     },
   });
   if (!inquiry) notFound();
+  const members = await db.admin.findMany({
+    select: { id: true, name: true, email: true, active: true },
+    orderBy: { name: 'asc' },
+  });
   return (
     <>
       <Link className="back-link" href="/admin/poptavky">
@@ -45,6 +58,24 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
               <h2>O zakázce</h2>
             </div>
             <p className="description-text">{inquiry.description}</p>
+            <dl className="business-meta">
+              <div>
+                <dt>Firma</dt>
+                <dd>{inquiry.companyName || 'Neuvedena'}</dd>
+              </div>
+              <div>
+                <dt>Množství</dt>
+                <dd>
+                  {inquiry.quantity
+                    ? `${inquiry.quantity.toLocaleString('cs-CZ')} ks`
+                    : 'Neuvedeno'}
+                </dd>
+              </div>
+              <div>
+                <dt>Požadovaný termín</dt>
+                <dd>{inquiry.requestedDate ? formatDay(inquiry.requestedDate) : 'Neuveden'}</dd>
+              </div>
+            </dl>
             <div className="detail-meta">
               <CalendarDays size={15} /> Naposledy upraveno {formatDate(inquiry.updatedAt, true)}
             </div>
@@ -85,7 +116,30 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
               <p className="photo-empty">Zákazník k této poptávce nepřiložil fotografie.</p>
             )}
           </section>
+          <section className="card detail-card">
+            <div className="section-heading">
+              <div>
+                <h2>
+                  Technické podklady <span className="count-pill">{inquiry.documents.length}</span>
+                </h2>
+                <p>PDF přílohy jsou dostupné jen přihlášeným kolegům.</p>
+              </div>
+            </div>
+            {inquiry.documents.length ? (
+              <ul className="document-list">
+                {inquiry.documents.map((doc) => (
+                  <li key={doc.id}>
+                    <a href={`/api/admin/dokumenty/${doc.id}`}>Stáhnout {doc.name}</a>
+                    <small>PDF · {Math.ceil(doc.size / 1024)} kB</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="photo-empty">Zákazník nepřiložil technické podklady.</p>
+            )}
+          </section>
           <PlanningEditor
+            updatedAt={inquiry.updatedAt.toISOString()}
             id={inquiry.id}
             privateNotes={inquiry.privateNotes}
             nextStep={inquiry.nextStep}
@@ -102,6 +156,31 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
             {inquiry.emails.map((mail) => (
               <EmailPreview key={mail.id} mail={mail} />
             ))}
+          </section>
+          <section className="card detail-card" aria-label="Historie změn">
+            <div className="section-heading">
+              <div>
+                <h2>Historie změn</h2>
+                <p>Posledních 50 událostí. Obsah soukromých poznámek se do historie nekopíruje.</p>
+              </div>
+            </div>
+            {inquiry.events.length ? (
+              <ol className="history-list">
+                {inquiry.events.map((event) => (
+                  <li key={event.id}>
+                    <p>{event.message}</p>
+                    <small>
+                      {event.actor ? event.actor.name || event.actor.email : 'Systém'} ·{' '}
+                      {formatDate(event.createdAt, true)}
+                    </small>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="photo-empty">
+                U starších poptávek se historie zaznamenává od zavedení týmové správy.
+              </p>
+            )}
           </section>
         </div>
         <aside>
@@ -133,8 +212,20 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
               </div>
             </div>
             <hr />
-            <StatusEditor id={inquiry.id} status={inquiry.status} />
+            <StatusEditor
+              updatedAt={inquiry.updatedAt.toISOString()}
+              id={inquiry.id}
+              status={inquiry.status}
+            />
           </section>
+          <WorkflowEditor
+            updatedAt={inquiry.updatedAt.toISOString()}
+            id={inquiry.id}
+            assignedToId={inquiry.assignedToId}
+            waitingFor={inquiry.waitingFor}
+            completed={inquiry.status === 'DONE'}
+            members={members}
+          />
           <div className="privacy-note">
             <ShieldCheck size={20} />
             <p>

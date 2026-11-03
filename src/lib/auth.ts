@@ -14,7 +14,7 @@ export async function currentAdmin() {
     where: { tokenHash: fingerprint(token) },
     include: { admin: true },
   });
-  return session && session.expiresAt > new Date() ? session.admin : null;
+  return session && session.admin.active && session.expiresAt > new Date() ? session.admin : null;
 }
 export async function requireAdmin() {
   const admin = await currentAdmin();
@@ -24,6 +24,16 @@ export async function requireAdmin() {
 export async function requireApiAdmin() {
   const admin = await currentAdmin();
   if (!admin) throw new HttpError(401, 'Pro pokračování se přihlaste.');
+  return admin;
+}
+export async function requireManager() {
+  const admin = await requireAdmin();
+  if (admin.role !== 'ADMIN') redirect('/admin');
+  return admin;
+}
+export async function requireApiManager() {
+  const admin = await requireApiAdmin();
+  if (admin.role !== 'ADMIN') throw new HttpError(403, 'Správu týmu může měnit pouze správce.');
   return admin;
 }
 export async function createSession(adminId: string) {

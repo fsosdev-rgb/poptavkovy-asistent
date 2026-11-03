@@ -20,6 +20,8 @@ vi.mock('@/lib/mail-delivery', () => ({ deliverMail: mocks.deliver }));
 import { acceptInquiry, prepareAndDeliver } from '@/lib/inquiries';
 const input = {
   name: 'Jan Novák',
+  companyName: '',
+  requestedDate: '',
   email: 'jan@example.test',
   phone: '',
   jobType: 'Kuchyně' as const,
@@ -63,6 +65,26 @@ describe('Trvalé uložení a e-mailový outbox', () => {
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ photos: { create: photos }, emails: expect.any(Object) }),
+      }),
+    );
+  });
+  it('ukládá firemní pole, PDF i první událost atomicky', async () => {
+    mocks.create.mockResolvedValue({ id: 'saved-id' });
+    const documents = [{ data: new Uint8Array([1, 2]), name: 'vykres.pdf', size: 2 }];
+    await acceptInquiry(
+      { ...input, companyName: 'Dílna Test', quantity: 20, requestedDate: '2027-01-12' },
+      [],
+      documents,
+    );
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyName: 'Dílna Test',
+          quantity: 20,
+          requestedDate: '2027-01-12',
+          documents: { create: documents },
+          events: { create: { message: 'Poptávka byla přijata.' } },
+        }),
       }),
     );
   });

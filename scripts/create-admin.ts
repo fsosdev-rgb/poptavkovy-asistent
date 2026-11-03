@@ -15,8 +15,8 @@ if (!input.success) {
     await db.$transaction(async (tx) => {
       const admin = await tx.admin.upsert({
         where: { email },
-        create: { email, passwordHash },
-        update: { passwordHash },
+        create: { email, passwordHash, role: 'ADMIN', active: true },
+        update: { passwordHash, role: 'ADMIN', active: true },
       });
       await tx.session.deleteMany({ where: { adminId: admin.id } });
     });

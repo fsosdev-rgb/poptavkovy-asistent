@@ -10,6 +10,15 @@ enum InquiryStatus {
   IN_PROGRESS
   DONE
 }
+enum AdminRole {
+  ADMIN
+  MEMBER
+}
+enum WaitingFor {
+  NONE
+  TEAM
+  CUSTOMER
+}
 enum EmailStatus {
   PENDING
   DEMO
@@ -28,6 +37,14 @@ model Inquiry {
   phone String?
   jobType String
   description String
+  companyName String @default("")
+  quantity Int?
+  requestedDate String?
+  assignedToId String?
+  assignedTo Admin? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  waitingFor WaitingFor @default(NONE)
+  documents InquiryDocument[]
+  events InquiryEvent[]
   privateNotes String @default("")
   nextStep String @default("")
   nextStepDate String?
@@ -38,6 +55,8 @@ model Inquiry {
   updatedAt DateTime @updatedAt
   emails EmailMessage[]
   photos InquiryPhoto[]
+  @@index([assignedToId, status])
+  @@index([waitingFor, status])
   @@index([status, createdAt])
   @@index([createdAt])
   @@index([status, nextStepDate])
@@ -52,9 +71,34 @@ model InquiryPhoto {
   position Int
   @@unique([inquiryId, position])
 }
+model InquiryDocument {
+  id String @id @default(uuid())
+  inquiryId String
+  inquiry Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  data Bytes
+  name String
+  size Int
+  createdAt DateTime @default(now())
+  @@index([inquiryId])
+}
+model InquiryEvent {
+  id String @id @default(uuid())
+  inquiryId String
+  inquiry Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  actorId String?
+  actor Admin? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  message String
+  createdAt DateTime @default(now())
+  @@index([inquiryId, createdAt])
+}
 model Admin {
   id String @id @default(uuid())
   email String @unique
+  name String @default("")
+  role AdminRole @default(MEMBER)
+  active Boolean @default(true)
+  assignedInquiries Inquiry[]
+  events InquiryEvent[]
   passwordHash String
   createdAt DateTime @default(now())
   sessions Session[]

@@ -1,10 +1,18 @@
 import Link from 'next/link';
+import { waitingLabels } from '@/lib/workflow';
+import './workflow.css';
 import { ChevronRight } from 'lucide-react';
 import type { Inquiry } from '@/generated/prisma/client';
 import { EmptyState, formatDate, StatusBadge } from './ui';
 import { pragueToday } from '@/lib/planning';
 import { ReminderBadge } from './reminder-badge';
-export function InquiryTable({ rows, filtered = false }: { rows: Inquiry[]; filtered?: boolean }) {
+export function InquiryTable({
+  rows,
+  filtered = false,
+}: {
+  rows: (Inquiry & { assignedTo?: { name: string; email: string; active: boolean } | null })[];
+  filtered?: boolean;
+}) {
   const today = pragueToday();
   if (!rows.length)
     return (
@@ -22,6 +30,7 @@ export function InquiryTable({ rows, filtered = false }: { rows: Inquiry[]; filt
             <th>Zákazník</th>
             <th>Zakázka</th>
             <th>Stav</th>
+            <th>Vyřizuje</th>
             <th>Přijato</th>
             <th>
               <span className="sr-only">Detail</span>
@@ -42,7 +51,7 @@ export function InquiryTable({ rows, filtered = false }: { rows: Inquiry[]; filt
                   </span>
                   <span>
                     <strong>{row.name}</strong>
-                    <small>{row.email}</small>
+                    <small>{row.companyName || row.email}</small>
                   </span>
                 </Link>
               </td>
@@ -57,6 +66,19 @@ export function InquiryTable({ rows, filtered = false }: { rows: Inquiry[]; filt
               </td>
               <td>
                 <StatusBadge status={row.status} />
+                {row.status !== 'DONE' && row.waitingFor !== 'NONE' && (
+                  <span className="waiting-tag">{waitingLabels[row.waitingFor]}</span>
+                )}
+              </td>
+              <td className="assignment-cell">
+                {row.assignedTo ? (
+                  <>
+                    {row.assignedTo.name || row.assignedTo.email}
+                    {!row.assignedTo.active && <small>Neaktivní účet</small>}
+                  </>
+                ) : (
+                  'Nepřiřazeno'
+                )}
               </td>
               <td className="date-cell">{formatDate(row.createdAt)}</td>
               <td>

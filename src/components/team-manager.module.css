@@ -1,0 +1,92 @@
+.layout {
+  display: grid;
+  gap: 24px;
+}
+.member,
+.explanation {
+  padding: 24px;
+}
+.member h2,
+.explanation h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.explanation p,
+.email {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.fields {
+  border: 0;
+  padding: 0;
+  margin: 18px 0 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.fields > div {
+  min-width: 0;
+}
+.fields input,
+.fields select {
+  max-width: 100%;
+  width: 100%;
+}
+.fields button {
+  justify-self: start;
+}
+.members {
+  display: grid;
+  gap: 20px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.active,
+.inactive {
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.active {
+  background: #e7efe8;
+  color: #31563b;
+}
+.inactive {
+  background: #eee7e4;
+  color: #794631;
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 760px) {
+  .member,
+  .explanation {
+    padding: 18px;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .fields button {
+    width: 100%;
+  }
+}
