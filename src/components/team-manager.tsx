@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useHydrated } from './use-hydrated';
 import { useRouter } from 'next/navigation';
 import { teamCreateSchema, teamUpdateSchema, type TeamPerson } from '@/lib/team-validation';
 import styles from './team-manager.module.css';
@@ -15,6 +16,7 @@ async function save(url: string, method: string, body: unknown) {
 }
 function MemberEditor({ member, self }: { member: TeamPerson; self: boolean }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [name, setName] = useState(member.name || member.email);
   const [role, setRole] = useState(member.role);
   const [active, setActive] = useState(member.active);
@@ -25,6 +27,7 @@ function MemberEditor({ member, self }: { member: TeamPerson; self: boolean }) {
   const prefix = `member-${member.id}`;
   return (
     <form
+      method="post"
       className={`card ${styles.member}`}
       onSubmit={async (event) => {
         event.preventDefault();
@@ -67,7 +70,7 @@ function MemberEditor({ member, self }: { member: TeamPerson; self: boolean }) {
         </span>
       </div>
       <p className={styles.email}>{member.email}</p>
-      <fieldset disabled={busy} className={styles.fields}>
+      <fieldset disabled={!hydrated || busy} className={styles.fields}>
         <div className="field">
           <label htmlFor={`${prefix}-name`}>Jméno kolegy</label>
           <input
@@ -134,6 +137,7 @@ function MemberEditor({ member, self }: { member: TeamPerson; self: boolean }) {
 }
 export function TeamManager({ members, actorId }: { members: TeamPerson[]; actorId: string }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -151,6 +155,7 @@ export function TeamManager({ members, actorId }: { members: TeamPerson[]; actor
         </p>
       </section>
       <form
+        method="post"
         className={`card ${styles.member}`}
         onSubmit={async (event) => {
           event.preventDefault();
@@ -177,7 +182,7 @@ export function TeamManager({ members, actorId }: { members: TeamPerson[]; actor
         }}
       >
         <h2>Přidat kolegu</h2>
-        <fieldset disabled={busy} className={styles.fields}>
+        <fieldset disabled={!hydrated || busy} className={styles.fields}>
           <div className="field">
             <label htmlFor="team-new-name">Jméno nového kolegy</label>
             <input
@@ -237,11 +242,7 @@ export function TeamManager({ members, actorId }: { members: TeamPerson[]; actor
       </form>
       <section className={styles.members} aria-label="Členové týmu">
         {members.map((member) => (
-          <MemberEditor
-            key={member.id}
-            member={member}
-            self={member.id === actorId}
-          />
+          <MemberEditor key={member.id} member={member} self={member.id === actorId} />
         ))}
       </section>
     </div>

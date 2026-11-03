@@ -1,9 +1,11 @@
 'use client';
 import { useState } from 'react';
+import { useHydrated } from './use-hydrated';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
 export function LoginForm() {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -30,7 +32,7 @@ export function LoginForm() {
     }
   }
   return (
-    <form onSubmit={submit} className="login-form">
+    <form method="post" onSubmit={submit} className="login-form">
       <div className="field">
         <label htmlFor="email">E-mail správce</label>
         <input
@@ -60,7 +62,7 @@ export function LoginForm() {
           {error}
         </div>
       )}
-      <button className="button primary" disabled={busy}>
+      <button className="button primary" disabled={!hydrated || busy}>
         {busy ? (
           <>
             <LoaderCircle size={18} className="spin" /> Přihlašujeme…

@@ -111,7 +111,7 @@ export function InquiryForm({ responseText }: { responseText: string }) {
       </div>
     );
   return (
-    <form onSubmit={submit} noValidate className="inquiry-form">
+    <form method="post" onSubmit={submit} noValidate className="inquiry-form">
       <div className="form-heading">
         <span className="form-heading-mark" aria-hidden="true">
           <ArrowRight size={23} />
