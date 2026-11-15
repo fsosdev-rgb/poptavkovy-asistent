@@ -165,7 +165,7 @@ export default async function Dashboard() {
                   <span>
                     <strong>{item.nextStep}</strong>
                     <small>
-                      {item.name} · {item.jobType}
+                      {item.name} · {item.title || item.jobType}
                     </small>
                   </span>
                   <ReminderBadge date={item.nextStepDate!} today={today} />

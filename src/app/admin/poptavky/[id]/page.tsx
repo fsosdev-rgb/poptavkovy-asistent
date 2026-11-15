@@ -44,8 +44,9 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       <div className="page-heading detail-heading">
         <div>
           <p className="eyebrow">DETAIL POPTÁVKY</p>
-          <h1>{inquiry.jobType}</h1>
+          <h1>{inquiry.title || inquiry.jobType}</h1>
           <p>
+            {inquiry.title && `${inquiry.jobType} · `}
             Přijato {formatDate(inquiry.createdAt, true)} · {inquiry.name}
           </p>
         </div>

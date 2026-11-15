@@ -5,6 +5,7 @@ import { emailContent } from '../src/lib/email-content';
 import { pragueToday } from '../src/lib/planning';
 import { getConfig } from '../src/lib/config';
 import type { InquiryStatus } from '../src/generated/prisma/client';
+import { manufacturingTitles, prepareMeetingInquiry } from './meeting-fixture';
 const fixtures = [
   [
     'Jan Dvořák',
@@ -155,7 +156,18 @@ if (getConfig().EMAIL_MODE !== 'demo') throw new Error('Seed je povolen pouze v 
 try {
   for (const [index, [name, jobType, description, status]] of fixtures.entries()) {
     const key = `seed-demo-${index + 1}`;
-    if (await db.inquiry.findUnique({ where: { submissionKey: key } })) continue;
+    const title = manufacturingTitles[index - 18] ?? null;
+    const email = `zakaznik${index + 1}@example.test`;
+    if (await db.inquiry.findUnique({ where: { submissionKey: key }, select: { id: true } })) {
+      // The flange case is upgraded atomically with its drawing below.
+      if (title && index !== 18) {
+        await db.inquiry.updateMany({
+          where: { submissionKey: key, name, email, jobType, description, title: null },
+          data: { title },
+        });
+      }
+      continue;
+    }
     const id = randomUUID();
     const createdAt = new Date(Date.now() - index * 19 * 60 * 60 * 1000);
     const examplePlan =
@@ -194,8 +206,9 @@ try {
         : {}),
       id,
       submissionKey: key,
+      title,
       name,
-      email: `zakaznik${index + 1}@example.test`,
+      email,
       phone: null,
       jobType,
       description,
@@ -220,8 +233,9 @@ try {
       },
     });
   }
+  await prepareMeetingInquiry(fixtures[18][2]);
   console.info(
-    'Demo data připravena: 24 fiktivních poptávek a 48 demo e-mailů. Existující záznamy zůstaly zachované.',
+    'Demo data připravena: 24 fiktivních poptávek a 48 demo e-mailů. Vlastní změny zůstaly zachované.',
   );
 } finally {
   await db.$disconnect();

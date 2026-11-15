@@ -40,6 +40,7 @@ export function inquiryWhere(params: {
             { companyName: { contains: q } },
             { email: { contains: q } },
             { description: { contains: q } },
+            { title: { contains: q } },
             { jobType: { contains: q } },
           ],
         }

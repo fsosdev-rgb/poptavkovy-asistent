@@ -20,7 +20,7 @@ export default async function Emails({
     orderBy: { createdAt: 'desc' },
     take: 12,
     skip: (page - 1) * 12,
-    include: { inquiry: { select: { name: true, jobType: true } } },
+    include: { inquiry: { select: { name: true, jobType: true, title: true } } },
   });
   return (
     <>
@@ -55,7 +55,7 @@ export default async function Emails({
             <div key={mail.id} className="email-list-item">
               <div className="email-context">
                 <Link href={`/admin/poptavky/${mail.inquiryId}`}>
-                  {mail.inquiry.name} <span>· {mail.inquiry.jobType}</span>
+                  {mail.inquiry.name} <span>· {mail.inquiry.title || mail.inquiry.jobType}</span>
                 </Link>
               </div>
               <EmailPreview mail={mail} />

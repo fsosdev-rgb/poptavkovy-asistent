@@ -7,6 +7,7 @@ export function emailContent(
     requestedDate?: string | null;
     name: string;
     jobType: string;
+    title?: string | null;
     description: string;
     email: string;
     phone: string | null;
@@ -15,6 +16,7 @@ export function emailContent(
 ) {
   const config = getConfig();
   const business = [
+    inquiry.title ? `Název zakázky: ${inquiry.title}` : '',
     inquiry.companyName ? `Firma: ${inquiry.companyName}` : '',
     inquiry.quantity ? `Počet kusů: ${inquiry.quantity}` : '',
     inquiry.requestedDate ? `Požadovaný termín: ${inquiry.requestedDate}` : '',

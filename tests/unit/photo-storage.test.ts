@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -22,11 +22,13 @@ const photo = { data: new Uint8Array([1, 2, 3]), width: 1, height: 1, position: 
 let originalId: string;
 const originalAdminId = randomUUID();
 beforeAll(async () => {
-  for (const migration of [
-    '20261030072806_init',
-    '20261103090000_photos_planning',
-    '20261104090000_company_team_documents',
-  ]) {
+  const migrations = readdirSync(new URL('../../prisma/migrations/', import.meta.url), {
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  for (const migration of migrations) {
     const sql = readFileSync(
       new URL(`../../prisma/migrations/${migration}/migration.sql`, import.meta.url),
       'utf8',
@@ -63,6 +65,7 @@ afterAll(async () => {
 it('nová migrace zachová původní poptávku a doplní prázdné hodnoty', async () => {
   const row = await db.inquiry.findUniqueOrThrow({ where: { id: originalId } });
   expect(row.name).toBe('Původní');
+  expect(row.title).toBeNull();
   expect(row.privateNotes).toBe('');
   expect(row.nextStepDate).toBeNull();
 });

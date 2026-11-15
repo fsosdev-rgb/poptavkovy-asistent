@@ -15,6 +15,7 @@ export function inquiriesCsv(
     email: string;
     phone: string | null;
     jobType: string;
+    title?: string | null;
     description: string;
     status: keyof typeof statusLabels;
   }[],
@@ -32,6 +33,7 @@ export function inquiriesCsv(
       'Firma',
       'Počet kusů',
       'Požadovaný termín',
+      'Název zakázky',
     ],
     ...rows.map((r) => [
       r.id,
@@ -45,6 +47,7 @@ export function inquiriesCsv(
       r.companyName ?? '',
       r.quantity == null ? '' : String(r.quantity),
       r.requestedDate ?? '',
+      r.title ?? '',
     ]),
   ];
   return '\uFEFF' + lines.map((row) => row.map(csvCell).join(';')).join('\r\n') + '\r\n';

@@ -1,6 +1,6 @@
 # Spuštění na Windows
 
-Tento návod je pro místní demo na Windows 11. E-maily zůstanou vypnuté a aplikace bude dostupná jen na vašem počítači.
+Tento návod odpovídá stavu projektu k 15. 11. 2026. Připraví místní demo na Windows 11, včetně výrobních poptávek, výkresu příruby a kolegyně Jany. Instalace potřebuje internet. Připravené demo pak běží přímo na počítači.
 
 ## 1. Nainstalujte potřebné programy
 
@@ -40,15 +40,17 @@ cd poptavkovy-asistent
 
 ```powershell
 pnpm.cmd install --frozen-lockfile
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
 Kopírování `.env` provádějte jen při prvním spuštění. Pokud už soubor máte, nepřepisujte ho.
 
-V Poznámkovém bloku vyplňte `ADMIN_EMAIL` a mezi uvozovky u `ADMIN_PASSWORD` vložte vlastní nové heslo o nejméně 12 znacích. Uložte jako UTF-8 a zkontrolujte, že soubor má název přesně `.env`, nikoli `.env.txt`. Heslo nikomu neposílejte a nevkládejte ho do příkazové řádky.
+V Poznámkovém bloku vyplňte `ADMIN_EMAIL` a mezi uvozovky u `ADMIN_PASSWORD` vložte vlastní heslo o nejméně 12 znacích. Můžete ponechat ukázkový e-mail `spravce@example.test`. Uložte jako UTF-8 a zkontrolujte, že soubor má název přesně `.env`, nikoli `.env.txt`. Heslo nikomu neposílejte a nevkládejte ho do příkazové řádky.
 
-Ponechte `EMAIL_MODE="demo"`, `APP_URL="http://localhost:3000"` a `DATABASE_URL="file:./prisma/demo.db"`. Žádný API klíč ani přístup k e-mailové schránce pro demo nepotřebujete. Cesta k databázi může zůstat s lomítky i ve Windows.
+Na novém počítači si přihlášení nastavíte jednou. Heslo z Macu se přes GitHub nepřenáší. Při každém dalším spuštění na Windows platí stejné údaje. Po osmi hodinách aplikace požádá o nové přihlášení se stejným heslem.
+
+Ponechte `EMAIL_MODE="demo"`, `APP_URL="http://localhost:3000"`, `DATABASE_URL="file:./prisma/demo.db"`, `COOKIE_SECURE="false"` a `TRUST_PROXY="false"`. Cesta k databázi může zůstat s lomítky i ve Windows.
 
 ## 4. Vytvořte ukázková data a spusťte aplikaci
 
@@ -59,12 +61,15 @@ pnpm.cmd db:generate
 pnpm.cmd db:migrate
 pnpm.cmd db:seed
 pnpm.cmd admin:create
-pnpm.cmd dev
+pnpm.cmd build
+.\Spustit-demo.cmd
 ```
 
-Otevřete [formulář](http://localhost:3000) nebo [přihlášení majitele](http://localhost:3000/admin). Přihlašovací údaje jsou ty, které jste právě nastavili. Připraví se 18 fiktivních poptávek a 36 náhledů e-mailů.
+Jakmile okno oznámí `Ready`, otevřete [přihlášení](http://localhost:3000/admin). Použijte e-mail a heslo, které jste právě nastavili. Připraví se 24 fiktivních poptávek a 48 náhledů e-mailů. V seznamu vyhledejte **120 ocelových přírub**. Najdete výkres, poznámku o chybějícím rozměru a možnost předat poptávku **Janě Novotné**. Postup předvedení najdete v [SCHUZKA.md](SCHUZKA.md).
 
-Okno PowerShellu nechte otevřené. Aplikaci zastavíte pomocí **Ctrl+C**. Příště stačí vstoupit do stejné složky a spustit `pnpm.cmd dev`.
+Okno aplikace nechte otevřené a zastavte ji pomocí **Ctrl+C**. Příště stačí ve složce projektu dvakrát kliknout na **Spustit-demo.cmd**. Spouštěč zapne demo režim s místní databází a otevře server jen pro tento počítač. Instalaci, přípravu dat a vytvoření správce při běžném spouštění neopakujte.
+
+Jana slouží pro ukázku předání práce. Její heslo není sdílené; pro předvedení zůstaňte přihlášení vlastním účtem správce. Smyšlený výkres je uložen také v `prisma/fixtures/priruba-180x120-rev-A.pdf`.
 
 ## 5. Ověřte, že vše funguje
 
@@ -96,28 +101,29 @@ Knihovny i databáze se znovu vytvoří předchozími příkazy. Zdrojový skrip
 
 - **Příkaz není rozpoznán:** otevřete nový PowerShell po instalaci Node.js; ověřte `node --version` a `pnpm.cmd --version`.
 - **Chyba související s `better-sqlite3`:** ověřte Node 24 a správnou architekturu. Nekopírujte knihovny z Macu. Pokud se musí tato knihovna sestavovat, může být potřeba Python a Visual Studio Build Tools s C++ podle [návodu node-gyp pro Windows](https://github.com/nodejs/node-gyp#on-windows).
-- **Nelze se přihlásit:** ověřte `.env`, délku hesla a úspěšné dokončení `pnpm.cmd admin:create`.
+- **Nelze se přihlásit:** použijte údaje z této instalace Windows. Pokud jste heslo zapomněli, nastavte nové v místním `.env` a spusťte `pnpm.cmd admin:create`. Tento příkaz heslo změní a odhlásí stará přihlášení.
 - **Formulář hlásí nepovolený původ:** používejte `http://localhost:3000`, stejně jako v `APP_URL`. Nezaměňujte jej s `127.0.0.1`.
 - **Port 3000 už používá jiná aplikace:** ukončete její předchozí běh. Pokud port změníte, změňte zároveň `APP_URL` a restartujte aplikaci.
 
 Podrobnosti: [README.md](README.md), [omezení skutečného provozu](DEPLOYMENT.md). Postup instalace pnpm vychází z [oficiální dokumentace](https://pnpm.io/installation); přímo používáme verzi připnutou pro tento projekt.
 
-## Aktualizace na verzi s fotografiemi a poznámkami
+## Aktualizace již připraveného Windows
 
-Zastavte aplikaci a nejprve zálohujte databázi (při zastaveném procesu). Stáhněte aktuální zdroje ze soukromého GitHubu a ponechte si vlastní `.env`. Potom v PowerShellu spusťte:
+Zastavte aplikaci pomocí **Ctrl+C**. Při zastavené aplikaci zkopírujte složku `prisma` a vlastní `.env` do soukromé zálohy mimo složku projektu. Záloha obsahuje přihlášení a uložená data.
+
+Pokud jste projekt získali příkazem `git clone`, spusťte ve složce projektu `git pull --ff-only`. Při hlášení o místních úpravách je nejprve zachovejte a vyřešte rozdíly. Při aktualizaci ZIPem rozbalte staženou verzi do nové složky a z původní instalace do ní přeneste pouze vlastní `.env` a databázi `prisma/demo.db`, případně její soubory `demo.db-wal`, `demo.db-shm` a `demo.db-journal`. Složku migrací použijte z nové verze. Původní složku ponechte jako zálohu.
+
+V místním `.env` zkontrolujte `EMAIL_MODE="demo"` a `PRIVACY_VERSION="2026-11-04"`. Potom v nové nebo aktualizované složce postupně spusťte:
 
 ```powershell
-pnpm install --frozen-lockfile
-pnpm db:generate
-pnpm db:migrate
-pnpm build
-pnpm start
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd db:generate
+pnpm.cmd db:migrate
+pnpm.cmd db:seed
+pnpm.cmd build
+.\Spustit-demo.cmd
 ```
 
-Migrace zachová dosavadní poptávky. V `.env` změňte `PRIVACY_VERSION` na `2026-11-03`, protože informace nově zahrnují fotografie. Ukázkové poznámky a termíny vznikají při vytvoření nové demo DB; opakovaný seed vlastní poznámky nepřepíše. Fotografie i poznámky jsou součástí DB, a tedy i její zálohy. Tyto soubory do GitHubu nepatří.
-
-## Týmová verze z 4. 11. 2026
-
-Stejný aktualizační postup výše nyní doplní účty týmu, firemní údaje, historii a PDF. Původní přihlášení získá roli správce. V místním `.env` nastavte `PRIVACY_VERSION=2026-11-04`. Po přihlášení otevřete **Tým** pro vytvoření kolegů; vlastní hesla nikdy neukládejte do repozitáře. Pro šest dalších výrobních ukázek spusťte v demo režimu `pnpm db:seed`; existující poptávky zůstanou zachované.
+Migrace doplní názvy zakázek, týmové účty, firemní údaje, historii a PDF. Původní přihlášení zůstane použitelné. Opakovaná příprava ukázkových dat doplní chybějící výrobní případy a původní neupravený příklad příruby rozšíří o výkres a Janu. Vaše ruční změny připravené ukázky zachová. Při běžné aktualizaci příkaz `admin:create` vynechte, aby se vaše heslo a přihlášení zbytečně nepřenastavovaly.
 
 Aplikaci spouštějte z kořene projektu podle tohoto návodu. PDF knihovna se načítá ze závislostí projektu a potřebuje podporu Node worker vláken, dostupnou v Node 24. Není potřeba instalovat Acrobat ani externí systémový PDF program.

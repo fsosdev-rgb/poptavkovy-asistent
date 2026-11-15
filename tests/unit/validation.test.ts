@@ -17,6 +17,8 @@ describe('Validace poptávky', () => {
     expect(parsed.email).toBe('jan@example.test');
   });
   it.each([
+    { title: 'A'.repeat(101) },
+    { title: 'Název\nDalší řádek' },
     { name: 'A' },
     { email: 'not-an-email' },
     { phone: 'abcd' },
@@ -30,6 +32,12 @@ describe('Validace poptávky', () => {
     { name: 'Jan\nBCC' },
   ])('odmítá neplatná data %o', (invalid) => {
     expect(inquirySchema.safeParse({ ...valid, ...invalid }).success).toBe(false);
+  });
+  it('přijímá zakázky bez názvu a z vyplněného názvu odstraní okolní mezery', () => {
+    expect(inquirySchema.parse(valid).title).toBeUndefined();
+    expect(inquirySchema.parse({ ...valid, title: '  Kryty rozvaděčů  ' }).title).toBe(
+      'Kryty rozvaděčů',
+    );
   });
   it('povoluje pouze známé stavy', () => {
     expect(statusSchema.safeParse({ status: 'DONE' }).success).toBe(true);

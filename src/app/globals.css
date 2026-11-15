@@ -1383,6 +1383,7 @@ textarea[aria-invalid='true'] {
   max-width: 245px;
   overflow: hidden;
 }
+.job-cell strong,
 .job-cell small {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1568,6 +1569,12 @@ textarea[aria-invalid='true'] {
 }
 .detail-heading {
   margin-top: 24px;
+}
+.detail-heading > div {
+  min-width: 0;
+}
+.detail-heading h1 {
+  overflow-wrap: anywhere;
 }
 .detail-grid {
   display: grid;

@@ -57,7 +57,7 @@ export function InquiryTable({
               </td>
               <td>
                 <Link className="job-cell" href={`/admin/poptavky/${row.id}`}>
-                  <strong>{row.jobType}</strong>
+                  <strong>{row.title || row.jobType}</strong>
                   <small>{row.description}</small>
                   {row.nextStepDate && row.status !== 'DONE' && (
                     <ReminderBadge date={row.nextStepDate} today={today} />

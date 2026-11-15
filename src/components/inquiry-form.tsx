@@ -234,6 +234,19 @@ export function InquiryForm({ responseText }: { responseText: string }) {
       </div>
       <p className="field-hint">Termín je vaše přání; jeho proveditelnost potvrdíme při domluvě.</p>
       <div className="field">
+        <label htmlFor="title">
+          Název zakázky <small>nepovinné</small>
+        </label>
+        <input
+          id="title"
+          name="title"
+          maxLength={100}
+          placeholder="Např. 120 ocelových přírub"
+          {...aria('title')}
+        />
+        {error('title')}
+      </div>
+      <div className="field">
         <label htmlFor="description">
           Co pro vás můžeme vyrobit nebo opravit? <span>*</span>
         </label>

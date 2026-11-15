@@ -1,6 +1,6 @@
 # Poptávkový asistent — kde jsme a co dál
 
-Stav k 4. listopadu 2026. Jednoduchý přehled bez technických pojmů.
+Stav k 15. listopadu 2026. Jednoduchý přehled bez technických pojmů.
 
 ## Co vytváříme
 
@@ -16,14 +16,17 @@ Verze je pro jednu firmu a více jejích kolegů se samostatnými účty. Pozdě
 
 Základní cesta od odeslání poptávky po její vyřízení už funguje. Před běžným používáním ve firmě zbývá připravit provoz a ověřit jej v praxi.
 
+Pro předvedení máme připravenou poptávku **120 ocelových přírub**, smyšlený výkres s chybějícím rozměrem a kolegyni Janu Novotnou. Podle [krátkého návodu na schůzku](SCHUZKA.md) lze ukázat, jak se zaznamená doplněný rozměr a předá další práce kolegyni.
+
 ## Co už máme hotové
 
-- **Formulář pro zákazníka:** jméno, e-mail, nepovinný telefon, typ zakázky a popis přání. Zákazník se také seznámí s informacemi o použití svých údajů.
+- **Formulář pro zákazníka:** jméno, e-mail, nepovinný telefon, typ zakázky, nepovinný krátký název a popis přání. Zákazník se také seznámí s informacemi o použití svých údajů.
 - **Kontrolu vyplnění:** aplikace upozorní na chybné nebo neúplné údaje. Má základní ochranu proti nevyžádaným zprávám a příliš častému odesílání.
 - **Uložení poptávek:** zpráva se uloží spolu s datem přijetí a svým stavem. Stejné odeslání nemá vytvářet dvě poptávky.
 - **Přihlášení majitele:** přehled zákaznických zpráv je přístupný po přihlášení. Hesla jsou uložená v chráněné podobě.
 - **Přehled práce:** počet nových, rozpracovaných a dokončených poptávek, seznam zpráv a jejich detail.
 - **Hledání a výběr podle stavu:** majitel může najít konkrétní poptávku a změnit její stav. Změna zůstane uložená i po obnovení stránky.
+- **Názvy poptávek:** v seznamu i detailu lze vidět například „120 ocelových přírub“ nebo „Kryty rozvaděčů“. Podle názvu se dá hledat a objeví se i v přehledu pro Excel.
 - **Připravené e-maily:** potvrzení zákazníkovi a upozornění majiteli lze zobrazit jako náhled. V demu se nikomu neposílají. Problém s e-mailem nezruší uloženou poptávku.
 - **Stažení přehledu pro Excel:** poptávky lze stáhnout do souboru, který Excel otevře i s českými znaky.
 - **Přizpůsobení firmě:** lze nastavit název, kontaktní e-mail a základní texty. Zatím to nastavuje člověk spravující aplikaci; nejde to měnit přímo v přehledu nastavení.
@@ -48,27 +51,25 @@ Nový vzhled používá tmavou modrou, teplou světlou barvu a měděné doplňk
 
 ## Co jsme už ověřili
 
-Při poslední kontrole 4. listopadu prošlo 96 menších automatických kontrol a 5 scénářů v prohlížeči, které napodobují práci člověka. Prošlo také sestavení aplikace a kontroly jejího kódu.
+Při místní kontrole 15. listopadu prošlo 99 menších automatických kontrol a 6 scénářů v prohlížeči, které napodobují práci člověka. Prošlo také sestavení aplikace a kontroly jejího kódu. Nové výsledky při přenosu na Windows se evidují v [záznamu prací](IMPLEMENTATION.md) a u konkrétní kontroly na GitHubu.
 
 Ověřili jsme například odeslání a uložení poptávky, přihlášení, zamítnutí přístupu bez přihlášení, změnu stavu, náhledy e-mailů, stažení pro Excel a ovládání na mobilním rozměru obrazovky.
 
-Nově jsme ověřili také přiložení a chráněné otevření fotografie, uložení poznámek a termínu po obnovení stránky, připomínky a jejich skrytí při dokončení.
+Ověřili jsme také přiložení a chráněné otevření fotografie, stažení výkresu, předání Janě a uložení poznámky i dalšího kroku po obnovení stránky. Předání práce prošlo také s blokovaným přístupem prohlížeče na externí weby. Osobní zkoušku po restartu notebooku a s vypnutou Wi-Fi popisuje návod na schůzku.
 
 To potvrzuje fungování testovaných postupů. Zatím jsme neověřili doručování skutečných e-mailů, dlouhodobý provoz na internetu, velké množství návštěvníků ani chování ve všech prohlížečích. Samostatná důkladná bezpečnostní prověrka ještě neproběhla.
 
 ## Co doporučuji udělat dál
 
-### 1. Připravit ukázku pro jednu konkrétní firmu
+### 1. Zjistit skutečný postup ve firmě
 
-Vybrat první firmu a doplnit její skutečný název, kontakt, nabídku prací a texty. Domluvit, kdo poptávky vyřizuje a za jak dlouho se zákazníkovi běžně ozve.
+Podnět do NC Line byl začátkem listopadu odeslán přes zaměstnaneckou JOBku. Zatím čekáme na konkrétní zpětnou vazbu. NC Line používá KARAT a podle rozhovoru zaslechnutého ve firmě v něm mohou mít i poznámky u zakázek. To může znamenat překryv s naším návrhem.
 
-**Výsledek:** firma uvidí aplikaci tak, jak by ji sama používala.
+Při případné ukázce zjistit, kam přichází první poptávka, kde skončí opravený výkres a jak kolega při převzetí pozná další krok. Další úpravy vybrat podle skutečné potřeby. Dohoda o používání aplikace zatím uzavřena nebyla.
 
-### 2. Nechat majitele projít celý postup
+### 2. Vybrat úpravy podle zpětné vazby
 
-Se zkušebními údaji odeslat poptávku, najít ji, přečíst, změnit její stav a stáhnout přehled. Zjistit, co je nejasné nebo zbytečně zdlouhavé.
-
-**Výsledek:** konkrétní připomínky od člověka, který s aplikací bude pracovat.
+Navrhli jsme možnost po přijetí poptávky upravit zadání a množství, přiložit novou verzi výkresu a přidávat samostatné poznámky s autorem a časem. Tyto návrhy zatím čekají na rozhodnutí a implementaci. Současná verze má jedno společné pole poznámek a podklady se přikládají při prvním odeslání formuláře.
 
 ### 3. Připravit spolehlivé e-maily
 
@@ -96,12 +97,10 @@ Automatické odpovědi pomocí umělé inteligence, platby, předplatné, cenov�
 
 Fotografie, soukromé poznámky a připomínky jsme už přidali, aby první ukázka lépe odpovídala každodenní práci firmy. Další rozšíření vybereme podle zkušeností prvního majitele.
 
-## Nejbližší rozhodnutí
+## Přenos a přihlášení na dalším počítači
 
-**Pro kterou konkrétní firmu připravíme první ukázku?** Potřebujeme její název, nabízené práce, kontaktní e-mail a člověka, který bude poptávky vyřizovat.
+Začni [návodem pro Windows](WINDOWS.md). Z projektu se znovu vytvoří 24 smyšlených poptávek, 48 náhledů e-mailů a připravený případ s výkresem a Janou. Při opakované přípravě se zachovají vlastní změny v již připravené ukázce. Návod na schůzku popisuje návrat na začátek nácviku.
 
-Úspěch první verze poznáme jednoduše: zákazník snadno odešle zprávu a majitel ji najde, dostane upozornění a ví, co má řešit.
+Na novém počítači si při první instalaci zvolíš vlastní e-mail a heslo v místním souboru `.env`. Tato volba platí pro další přihlášení. Po osmi hodinách se přihlásíš znovu stejnými údaji. Příprava testů používá svůj oddělený účet. Hesla a místní databáze se přes GitHub nepřenášejí.
 
-## Ukázka pro výrobní firmu
-
-Pro rozhovor v NC Line máme obecné výrobní ukázky se smyšlenými údaji. Aplikace není napojená na KARAT ani jiné jejich interní systémy. Nejde o schválené firemní řešení; případné propojení potřebuje dohodu s firmou a technické podklady. Nynější cíl je předvést možnosti a získat zpětnou vazbu. Skutečný provoz a odesílání zpráv zůstávají vypnuté.
+Ukázka pro NC Line používá smyšlené údaje. Propojení s KARATem by vyžadovalo souhlas firmy, konkrétní zadání a technické podklady. Do té doby je cílem ukázat postup a získat zpětnou vazbu.

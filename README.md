@@ -2,7 +2,11 @@
 
 Funkční lokální MVP pro jednu českou řemeslnou nebo výrobní firmu. Veřejný formulář, přihlášená administrace, přehled stavů, vyhledávání, CSV export a bezpečný e-mailový demo režim. Není to hotový multi-tenant SaaS ani automaticky produkčně prověřený systém.
 
-**Přecházíte na Windows? Začněte návodem [WINDOWS.md](WINDOWS.md).** Repozitář obsahuje pouze zdrojové soubory a fiktivní ukázková data ve skriptu. Databázi, přihlášení a místní nastavení vytvoříte na novém počítači.
+**Přecházíte na Windows? Začněte návodem [WINDOWS.md](WINDOWS.md).** Repozitář obsahuje zdrojové soubory, fiktivní ukázková data ve skriptu a smyšlený výkres pro předvedení. Databázi, přihlášení a místní nastavení vytvoříte na novém počítači.
+
+**Ukázka na schůzku:** Na připraveném Macu otevřete ve Finderu `Spustit-demo.command`, na připraveném Windows dvojklikem `Spustit-demo.cmd`. První instalaci popisuje `WINDOWS.md`. [Krátký postup](SCHUZKA.md) vás provede případem „120 ocelových přírub“ od otevření výkresu po předání kolegyni Janě.
+
+Aktuální přehled hotových funkcí a dalších rozhodnutí k 15. listopadu 2026 najdete v [jednoduchém shrnutí projektu](SHRNUTI-PROJEKTU.md). Podnět k ukázce byl odeslán do NC Line přes JOBku. Další rozvoj se má řídit zpětnou vazbou a skutečným postupem firmy v systému KARAT.
 
 ## Požadavky a instalace
 
@@ -31,6 +35,8 @@ Otevřete **http://localhost:3000**, administrace je **http://localhost:3000/adm
 
 Žádné výchozí heslo správce není součástí repozitáře. Pro změnu vlastního hesla upravte místní `.env` a spusťte `pnpm admin:create`; staré relace tohoto účtu se zneplatní. `.env` nikdy nenahrávejte na GitHub.
 
+Při běžném spuštění používáte stále stejné přihlašovací údaje. Po vypršení osmihodinové relace se přihlásíte znovu. Příkaz `admin:create` potřebujete při založení nebo záměrné obnově účtu. Při aktualizaci si ponechte vlastní `.env`.
+
 Build a dev používají podporovaný webpack režim. Na každém počítači instalujte knihovny znovu přes `pnpm install --frozen-lockfile`; nekopírujte `node_modules`, `.next` ani generované soubory z jiného systému.
 
 ## Ukázka použití
@@ -42,7 +48,9 @@ Build a dev používají podporovaný webpack režim. Na každém počítači in
 5. Rozbalte **Potvrzení zákazníkovi** nebo **Upozornění majiteli**. V demu mají stav **Demo · neodesláno**.
 6. **Exportovat CSV** stáhne aktuálně filtrované poptávky, včetně dalších stran. Export používá UTF-8 BOM, středník, CRLF a ochranu proti interpretaci buněk jako vzorců v Excelu.
 
-Seed obsahuje 18 realistických fiktivních poptávek v různých stavech a 48 demo e-mailů. Adresy používají vyhrazenou doménu `example.test`, telefony se neseedují. Opakovaný seed nevytváří duplicity a nepřepisuje upravené záznamy. Změna `.env` neaktualizuje již uložené e-mailové náhledy.
+Seed obsahuje 24 fiktivních poptávek a 48 ukázkových e-mailů. Uživatelé mohou ve formuláři zadat krátký název zakázky. Objeví se v seznamu, detailu a vyhledávání. U starších poptávek bez názvu se dál zobrazuje typ zakázky. Adresy ukázkových zákazníků používají doménu `example.test`. Postup přípravy i opakování výrobní ukázky najdete v [návodu na schůzku](SCHUZKA.md).
+
+Případ „120 ocelových přírub“ obsahuje smyšlený PDF výkres, poznámku o chybějící vodorovné rozteči otvorů, stav **Čeká na zákazníka** a termín dalšího kroku. V týmu je připravená **Jana Novotná** pro předání práce. Její účet dostane náhodné heslo, které se nezobrazuje; při ukázce pracujete svým účtem správce. Opakovaný seed zachová změny po nácviku. Při přechodu ze starší verze doplní příklad jen u původního neupraveného ukázkového záznamu.
 
 ## Konfigurace
 
@@ -71,17 +79,19 @@ src/components/          formuláře, tabulky, navigace, e-mailové náhledy
 src/lib/                 validace, autentizace, databáze, e-maily, export
 prisma/schema.prisma     databázový model
 prisma/migrations/       verzované SQLite migrace
-prisma/seed.ts           idempotentní demo data
+prisma/seed.ts           opakovatelná příprava demo dat
+prisma/meeting-fixture.ts výrobní případ, ukázková kolegyně a výkres
+prisma/fixtures/         smyšlený PDF podklad pro výrobu
 scripts/                 účet správce, retence, příprava testovací DB
 tests/unit/              Vitest
 tests/e2e/               Playwright proti produkčnímu buildu
 ```
 
-- `Inquiry`: soukromé poznámky, další krok a jeho datum (YYYY-MM-DD v pražském kalendáři), UUID, kontakty, typ, popis, `NEW / IN_PROGRESS / DONE`, čas přijetí a změny, čas seznámení s informacemi a jejich verze, unikátní klíč odeslání.
+- `Inquiry`: volitelný název, soukromé poznámky, další krok a jeho datum (YYYY-MM-DD v pražském kalendáři), UUID, kontakty, typ, popis, `NEW / IN_PROGRESS / DONE`, čas přijetí a změny, čas seznámení s informacemi a jejich verze, unikátní klíč odeslání.
 - `InquiryPhoto`: normalizovaný JPEG uložený v DB, rozměry, pořadí a vazba na poptávku s kaskádovým výmazem.
 - `Admin`: účet a scrypt hash se solí; žádné heslo v plaintextu v databázi.
 - `Session`: SHA-256 hash kryptograficky náhodného 256bitového tokenu, serverová expirace 8 hodin a vazba na účet. Cookie je HttpOnly, SameSite=Lax a volitelně Secure.
-- `EmailMessage`: outbox i auditní přehled náhledů, příjemce, text, předmět, druh zprávy a stav `PENDING / DEMO / SENT / FAILED`. Obsah obsahuje osobní údaje a je přístupný pouze přihlášenému správci.
+- `EmailMessage`: outbox i auditní přehled náhledů, příjemce, text, předmět, druh zprávy a stav `PENDING / DEMO / SENT / FAILED`. Obsah obsahuje osobní údaje a je přístupný přihlášenému firemnímu týmu.
 
 Příjem vytvoří poptávku, případné fotografie a dva e-mailové záznamy jednou atomickou nested create operací Prisma. Unikátní klíč brání dvojímu uložení stejného odeslání. Texty a transport se zpracují až po uložení přes Next.js `after()`. Chyba přípravy či SMTP nemění poptávku. Technické konzolové logy obsahují jen typ události a stav, žádné adresy ani těla zpráv. V demo větvi se `createTransport` vůbec nevolá.
 
@@ -104,6 +114,8 @@ Soubor `.github/workflows/checks.yml` připravuje stejné kontroly pro Windows a
 
 Testy ověřují celý tok příjmu, nepřihlášený přístup, stav po reloadu, e-mailový náhled, filtrovaný CSV export, CSRF, serverovou validaci, idempotenci, honeypot, rate limiting a mobilní navigaci. Jednotkové testy kontrolují také hashování, ochranu CSV a selhání outboxu. Screenshoty a HTML report jsou v ignorovaných `test-results/` a `playwright-report/`.
 
+Doložená místní kontrola z 6. listopadu zahrnuje 99 jednotkových testů a 6 scénářů v prohlížeči. Scénář schůzky blokuje externí požadavky prohlížeče a ověřuje vyhledání přírub, stažení výkresu, předání Janě a zachování změn po obnovení stránky. Nové kontroly při přenosu evidujeme v `IMPLEMENTATION.md`.
+
 ## Retence a výmaz
 
 ```sh
@@ -123,6 +135,8 @@ Projekt používá Next.js 16 App Router, React 19, TypeScript 5, Tailwind 4, Pr
 
 SQLite vyhledávání `contains` nemá plnou českou normalizaci velikosti písmen/diakritiky. Služba je určena pro jeden proces a malý objem dat; CSV se skládá v paměti. Detaily bezpečnosti, přechodu na PostgreSQL a provozních omezení jsou v `DEPLOYMENT.md`. Postup a výsledky ověření jsou v `IMPLEMENTATION.md`.
 
+K případnému dalšímu vývoji jsou navržené úpravy přijatého zadání, nové verze výkresů a samostatné poznámky s autorem a časem. Tyto funkce zatím čekají na implementaci podle potřeb první firmy. Před skutečným provozem je potřeba také ověřit doručování e-mailů, doplnit jejich bezpečné opakování, zavést automatické zálohy a vyzkoušet obnovu. Při místním vývoji se zálohy pořizovaly ručně. Pravidelný zálohovací provoz se nastavuje samostatně.
+
 Podklady pro volbu platformy: [Node.js releases](https://nodejs.org/en/about/previous-releases), [Next.js App Router](https://nextjs.org/docs/app/getting-started/installation), [Prisma SQLite](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/sqlite).
 
 ## Fotografie, poznámky a připomínky
@@ -140,7 +154,7 @@ Po aktualizaci existující instalace zastavte aplikaci, vytvořte konzistentní
 
 Veřejný formulář přijímá také nepovinný název firmy, počet kusů (1–1 000 000) a požadovaný termín. Jméno představuje kontaktní osobu. Údaje se zobrazí v detailu, zákaznickém/majitelském potvrzení a CSV. Seed obsahuje 24 poptávek a 48 demo zpráv, včetně šesti nových fiktivních výrobních zakázek; původní záznamy nepřepisuje.
 
-Správce otevře **Tým** a vytvoří kolegovi účet se jménem, e-mailem a vlastním heslem alespoň 12 znaků. Přístupové údaje předá bezpečně osobně; aplikace je nikam neposílá. **Člen týmu** může číst a upravovat všechny poptávky jedné firmy, interní poznámky, přílohy a export. **Správce** navíc spravuje účty. Přiřazení není omezení viditelnosti. Každý účet má vlastní serverovou relaci. Deaktivace, reset hesla a změna role zruší jeho relace. Nelze deaktivovat či snížit oprávnění vlastnímu správci; musí zůstat aktivní správce. CLI `pnpm admin:create` slouží i pro obnovu správce a zruší jeho staré relace. Existující účty jsou migrací zachovány jako správci.
+Správce otevře **Tým** a vytvoří kolegovi účet se jménem, e-mailem a vlastním heslem alespoň 12 znaků. Přístupové údaje předá bezpečně osobně; aplikace je nikam neposílá. **Člen týmu** může číst všechny poptávky jedné firmy, měnit stav, přiřazení, čekání a interní poznámky, stahovat přílohy i export. **Správce** navíc spravuje účty. Přiřazení není omezení viditelnosti. Každý účet má vlastní serverovou relaci. Deaktivace, reset hesla a změna role zruší jeho relace. Nelze deaktivovat či snížit oprávnění vlastnímu správci; musí zůstat aktivní správce. CLI `pnpm admin:create` slouží i pro obnovu správce a zruší jeho staré relace. Existující účty jsou migrací zachovány jako správci.
 
 V detailu v **Předání práce** vyberte kolegu a **Na koho čekáme**: Bez čekání / Čeká na nás / Čeká na zákazníka. Stav Nová / V řešení / Dokončená zůstává oddělený. Přehled ukazuje nepřiřazené a čekající otevřené poptávky. Filtry „Moje“, „Nepřiřazeno“, konkrétní kolega a druh čekání se zachovají i při CSV exportu. Neaktivnímu kolegovi nelze nově přidělovat; stará přiřazení zůstávají viditelná a správce je ručně předá.
 

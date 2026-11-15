@@ -42,6 +42,7 @@ describe('Trvalé uložení a e-mailový outbox', () => {
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          title: null,
           emails: {
             create: [
               expect.objectContaining({ kind: 'CUSTOMER' }),
@@ -72,7 +73,13 @@ describe('Trvalé uložení a e-mailový outbox', () => {
     mocks.create.mockResolvedValue({ id: 'saved-id' });
     const documents = [{ data: new Uint8Array([1, 2]), name: 'vykres.pdf', size: 2 }];
     await acceptInquiry(
-      { ...input, companyName: 'Dílna Test', quantity: 20, requestedDate: '2027-01-12' },
+      {
+        ...input,
+        companyName: 'Dílna Test',
+        title: 'Kryt motoru',
+        quantity: 20,
+        requestedDate: '2027-01-12',
+      },
       [],
       documents,
     );
@@ -80,6 +87,7 @@ describe('Trvalé uložení a e-mailový outbox', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           companyName: 'Dílna Test',
+          title: 'Kryt motoru',
           quantity: 20,
           requestedDate: '2027-01-12',
           documents: { create: documents },

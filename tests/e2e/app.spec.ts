@@ -58,6 +58,7 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
   await page.getByLabel('Jméno a příjmení').fill('E2E Řemeslník');
   await page.getByLabel('E-mail', { exact: false }).fill('remeslnik@example.test');
   await page.getByLabel('Název firmy').fill('Výrobní firma E2E');
+  await page.getByLabel('Název zakázky').fill('Dubová knihovna do pracovny');
   await page.getByLabel('Počet kusů').fill('120');
   await page.getByLabel('Požadovaný termín').fill('2027-03-20');
   const pdf = await PDFDocument.create();
@@ -109,6 +110,7 @@ test('formulář → administrace → změna stavu → e-mailový náhled → CS
   await page.getByRole('button', { name: 'Filtrovat' }).click();
   await expect(page.getByRole('table').getByText('E2E Řemeslník', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Detail poptávky od E2E Řemeslník' }).click();
+  await expect(page.getByRole('heading', { name: 'Dubová knihovna do pracovny' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Kontaktní údaje' })).toBeVisible();
   await expect(page.getByText('Výrobní firma E2E', { exact: true })).toBeVisible();
   const documentUrl = await page

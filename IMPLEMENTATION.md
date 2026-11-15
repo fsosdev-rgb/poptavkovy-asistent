@@ -109,3 +109,16 @@ Omezení ověření: skutečné SMTP ani doručitelnost, Safari/Firefox, produk�
 - Dokumentace: README, WINDOWS a DEPLOYMENT rozšířeny; informace o údajích a konfigurační verze 2026-11-04 zahrnují tým a dokumenty. Přehled projektu aktualizován. Provoz zůstává demo, bez SMTP a nasazení. Nejde o integraci KARAT, SSO nebo enterprise audit; ty vyžadují konkrétní zadání a provozní přípravu.
 
 - Závěrečná kontrola formulářů: i před načtením JavaScriptu mají formuláře s osobními údaji metodu POST; správa účtů a přihlášení čekají na připravené ovládání. Hesla se při nativním odeslání nedostanou do URL.
+
+## Příprava ukázky na schůzku (6. 11. 2026)
+
+- Volitelný název zakázky se ukládá z formuláře, funguje ve vyhledávání, v detailu i CSV. Migrace zachovala původních 24 poptávek a 48 demo e-mailů.
+- Případ „120 ocelových přírub“ má smyšlený výkres, vysvětlení chybějící vodorovné rozteče, termín dalšího kroku a kolegyni Janu pro předání. Opakování přípravy na kopii již předaného případu zachovalo přiřazení i historii.
+- Kontroly prošly: sestavení, typy, lint, 99 jednotkových testů a 6 scénářů v prohlížeči. Při nácviku se odhalil chybějící termín ukázkového kroku; příprava teď ověřuje poznámku, krok a datum stejnými pravidly jako aplikace.
+- Spouštěč na Macu skutečně otevřel lokální demo. Přihlášení, výkres a výchozí stav jsme ověřili v místní databázi. Předání, uložení dalšího kroku a obnovení stránky otestovala oddělená testovací databáze s externími požadavky prohlížeče zablokovanými. Fyzický restart notebooku a vypnutí Wi-Fi zbývají pro osobní generálku podle [návodu](SCHUZKA.md).
+
+## Přenos aktuálního projektu na Windows (15. 11. 2026)
+
+- Doplněn spouštěč `Spustit-demo.cmd`, návod pro první instalaci a aktualizaci Windows a aktuální shrnutí projektu. Přenos zahrnuje oba smyšlené PDF podklady, názvy zakázek, příruby s výkresem a kolegyni Janu.
+- Místní kontrola prošla znovu: lint, typy, sestavení, 99 jednotkových testů a všech 6 scénářů v prohlížeči. Kontroly Windows a Linux se spouštějí při nahrání na hlavní větev a jejich výsledek je u příslušné verze v GitHub Actions.
+- Kontrola připravených souborů ověřila vyloučení místních přístupů, databází, záloh, knihoven a dočasných výstupů. Na novém počítači se ukázková data znovu vytvoří a správce si nastaví přihlášení podle návodu.

@@ -60,6 +60,12 @@ export const inquirySchema = z.object({
     .refine((v) => !v || /^[+()\d\s-]{7,30}$/.test(v), 'Zadejte platné telefonní číslo.')
     .default(''),
   jobType: z.enum(jobTypes, { error: 'Vyberte typ zakázky.' }),
+  title: z
+    .string()
+    .trim()
+    .max(100, 'Název zakázky může mít nejvýše 100 znaků.')
+    .refine((v) => !/[\x00-\x1f\x7f]/.test(v), 'Název zakázky obsahuje nepovolené znaky.')
+    .optional(),
   description: z
     .string()
     .trim()

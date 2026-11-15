@@ -24,6 +24,7 @@ export async function acceptInquiry(
         email: input.email,
         phone: input.phone || null,
         jobType: input.jobType,
+        title: input.title || null,
         description: input.description,
         photos: { create: photos },
         documents: { create: documents },
